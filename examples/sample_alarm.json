@@ -1,0 +1,9 @@
+{
+  "alarm": {
+    "name": "Front door motion",
+    "sources": [{ "device": "74ACB99F4E24", "type": "include" }],
+    "conditions": [{ "condition": { "type": "is", "source": "motion" } }],
+    "triggers": [{ "key": "motion", "device": "74ACB99F4E24" }]
+  },
+  "timestamp": 1722526793954
+}
