@@ -2,13 +2,13 @@
 """Minimal Unify/UniFi webhook receiver → writes JSON state for the FiestaBoard plugin.
 
 Usage:
-  python3 webhook_receiver.py [--port 8787] [--path /data/unify-alarm.json]
+  python3 webhook_receiver.py [--port 42715] [--path app_data/unify-alarm.json]
 
 Point UniFi Protect / Network alarm webhook to:
-  http://<fiestaboard-host>:8787/unify-alarm
+  http://<fiestaboard-host>:42715/unify-alarm
 
 Clear example:
-  curl -X POST http://localhost:8787/unify-alarm -H 'Content-Type: application/json' \\
+  curl -X POST http://localhost:42715/unify-alarm -H 'Content-Type: application/json' \\
     -d '{"alarm": false, "name": "System", "message": "cleared"}'
 """
 
@@ -23,8 +23,8 @@ from pathlib import Path
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8787)
-    ap.add_argument("--path", default="/data/unify-alarm.json")
+    ap.add_argument("--port", type=int, default=42715)
+    ap.add_argument("--path", default="app_data/unify-alarm.json")
     args = ap.parse_args()
     out = Path(args.path)
 

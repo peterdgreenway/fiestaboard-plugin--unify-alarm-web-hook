@@ -37,9 +37,31 @@ def _pad(s: str, width: int = NOTE_WIDTH) -> str:
     return (s or "")[:width].ljust(width)
 
 
+def _resolve_state_path(path: str) -> Path:
+    """Resolve state file path; prefer shared Docker app_data folder."""
+    p = Path(path).expanduser()
+    if p.is_file():
+        return p
+    # Relative paths: try as-is, then under /app, then cwd
+    candidates = [
+        p,
+        Path.cwd() / p,
+        Path("/app") / p,
+        Path("/app/app_data") / p.name,
+        Path("app_data") / p.name,
+    ]
+    for c in candidates:
+        try:
+            if c.is_file():
+                return c
+        except OSError:
+            continue
+    return p
+
+
 def _load_json_file(path: str) -> Optional[Dict[str, Any]]:
     try:
-        p = Path(path).expanduser()
+        p = _resolve_state_path(path)
         if not p.is_file():
             return None
         return json.loads(p.read_text(encoding="utf-8", errors="replace"))
@@ -256,7 +278,7 @@ class UnifyAlarmWebHookPlugin(PluginBase):
 
     def fetch_data(self) -> PluginResult:
         try:
-            state_file = (self.config.get("state_file") or "").strip()
+            state_file = (self.config.get("state_file") or "app_data/unify-alarm.json").strip()
             state_url = (self.config.get("state_url") or "").strip()
             inline = (self.config.get("webhook_json") or "").strip()
 

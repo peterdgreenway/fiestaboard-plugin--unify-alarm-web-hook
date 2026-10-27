@@ -1,12 +1,15 @@
 # Unify alarm web hook — Setup
 
-Shows **UniFi alarm state** on a Vestaboard **Note** (15×3) using data produced by a **Unify alarm web hook webhook**.
+Shows **Unify/UniFi alarm** state on a Vestaboard **Note** (15×3).
+
+State file lives in the Docker-shared **`app_data`** folder.  
+Webhook receiver listens on port **42715**.
 
 ## How it works
 
-1. UniFi Protect / Network fires an **alarm webhook** (HTTP POST JSON)
-2. A small receiver writes `/data/unify-alarm.json` (sample included)
-3. This plugin reads that file (or a URL) and updates the Note
+1. Unify posts an alarm webhook to port **42715**
+2. Receiver writes **`app_data/unify-alarm.json`** (shared with the container)
+3. Plugin reads that file and updates the Note
 
 ```
 {63}{64} ALARM          {66}{66} CLEAR
@@ -22,57 +25,52 @@ HIGH                    UNIFI
 {{unify_alarm_web_hook.note_row3}}
 ```
 
-## Settings
+## Webhook POST URL (Unify)
 
-| Setting | Default | Purpose |
-|---------|---------|---------|
-| **Alarm state file path** | `/data/unify-alarm.json` | JSON written by the webhook receiver |
-| **Alarm state URL** | (empty) | Optional HTTP JSON endpoint |
-| **Test / paste webhook JSON** | (empty) | Inline JSON for testing |
-| **Refresh** | 15 s | How often to re-read state |
-
-## Webhook receiver (example)
-
-```bash
-python3 examples/webhook_receiver.py --port 8787 --path /data/unify-alarm.json
+```text
+http://<host-ip>:42715/unify-alarm
 ```
 
-In **UniFi** (Protect → Settings → Webhooks / Alarm Manager, or Network alerts):
+Example:
 
-- URL: `http://<fiestaboard-host>:8787/unify-alarm`
-- Method: POST
-- Body: JSON (UniFi default payload is fine)
+```text
+http://192.168.1.50:42715/unify-alarm
+```
 
-### Minimal JSON state
+## Receiver (on the host / sidecar)
 
-**Alarm on:**
+```bash
+python3 examples/webhook_receiver.py --port 42715 --path app_data/unify-alarm.json
+```
+
+Ensure `app_data` is the same volume FiestaBoard already mounts.
+
+## Plugin settings
+
+| Setting | Default |
+|---------|---------|
+| **Alarm state file** | `app_data/unify-alarm.json` |
+| **Alarm state URL** | (optional) |
+| **Refresh** | 15 seconds |
+
+## Minimal JSON
+
+**Alarm:**
 ```json
 {"alarm": true, "name": "Front door", "zone": "Entrance", "severity": "high"}
 ```
 
-**Alarm clear:**
+**Clear:**
 ```json
 {"alarm": false, "name": "System", "message": "cleared"}
 ```
-
-## Variables
-
-| Variable | Example |
-|----------|---------|
-| `status` | ALARM / CLEAR |
-| `is_alarm` | YES / NO |
-| `name` | Front door |
-| `zone` | Entrance |
-| `severity` | high |
-| `message` | Door sensor alarm |
-| `color` / `color2` | `{63}` red / `{66}` green |
 
 ## Install
 
 ```bash
 curl -X POST http://localhost:4420/api/plugins/install \
   -H "Content-Type: application/json" \
-  -d '{"repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unify-alarm"}'
+  -d '{"repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unify-alarm-web-hook"}'
 ```
 
 Plugin id: `unify_alarm_web_hook`  

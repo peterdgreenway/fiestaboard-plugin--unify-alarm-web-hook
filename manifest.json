@@ -1,8 +1,8 @@
 {
   "id": "unify_alarm_web_hook",
   "name": "Unify alarm web hook",
-  "version": "1.0.0",
-  "description": "UniFi/Unify system alarm webhook state on a Vestaboard Note. Red ALARM / green CLEAR from JSON file or URL updated by the webhook.",
+  "version": "1.1.0",
+  "description": "Unify/UniFi alarm webhook state on Vestaboard Note. Reads app_data/unify-alarm.json (Docker-shared app_data). Webhook port 42715.",
   "author": "peterdgreenway",
   "icon": "alert",
   "category": "data",
@@ -36,9 +36,9 @@
     "properties": {
       "state_file": {
         "type": "string",
-        "title": "Alarm state file path",
-        "description": "JSON file written by the Unify/UniFi webhook receiver (e.g. /data/unify-alarm.json).",
-        "default": "/data/unify-alarm.json"
+        "title": "Alarm state file (app_data)",
+        "description": "JSON file in the shared Docker folder app_data (default: app_data/unify-alarm.json). Written by the webhook receiver on port 42715.",
+        "default": "app_data/unify-alarm.json"
       },
       "state_url": {
         "type": "string",

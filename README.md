@@ -1,12 +1,19 @@
 # FiestaBoard plugin: Unify alarm web hook
 
-Vestaboard **Note** (15×3) plugin that shows **Unify/UniFi system alarm** state from a webhook-updated JSON file or URL.
+Vestaboard Note plugin for Unify/UniFi system alarms via webhook.
 
-- Package / repo name: `fiestaboard-plugin--unify-alarm-web-hook`
+- State file: **`app_data/unify-alarm.json`** (Docker-shared `app_data`)
+- Webhook port: **42715**
 - Plugin id: `unify_alarm_web_hook`
 - Author: **peterdgreenway**
 
-## Note layout
+## Webhook URL
+
+```text
+http://<host-ip>:42715/unify-alarm
+```
+
+## Note
 
 ```
 {{unify_alarm_web_hook.note_row1}}
