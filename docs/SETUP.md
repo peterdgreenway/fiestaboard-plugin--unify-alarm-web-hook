@@ -1,11 +1,11 @@
-# UniFi system alarm — Setup
+# Unify alarm web hook — Setup
 
-Shows **UniFi alarm state** on a Vestaboard **Note** (15×3) using data produced by a **UniFi system alarm webhook**.
+Shows **UniFi alarm state** on a Vestaboard **Note** (15×3) using data produced by a **Unify alarm web hook webhook**.
 
 ## How it works
 
 1. UniFi Protect / Network fires an **alarm webhook** (HTTP POST JSON)
-2. A small receiver writes `/data/unifi-alarm.json` (sample included)
+2. A small receiver writes `/data/unify-alarm.json` (sample included)
 3. This plugin reads that file (or a URL) and updates the Note
 
 ```
@@ -17,16 +17,16 @@ HIGH                    UNIFI
 ## Note page
 
 ```
-{{unifi_alarm.note_row1}}
-{{unifi_alarm.note_row2}}
-{{unifi_alarm.note_row3}}
+{{unify_alarm_web_hook.note_row1}}
+{{unify_alarm_web_hook.note_row2}}
+{{unify_alarm_web_hook.note_row3}}
 ```
 
 ## Settings
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| **Alarm state file path** | `/data/unifi-alarm.json` | JSON written by the webhook receiver |
+| **Alarm state file path** | `/data/unify-alarm.json` | JSON written by the webhook receiver |
 | **Alarm state URL** | (empty) | Optional HTTP JSON endpoint |
 | **Test / paste webhook JSON** | (empty) | Inline JSON for testing |
 | **Refresh** | 15 s | How often to re-read state |
@@ -34,12 +34,12 @@ HIGH                    UNIFI
 ## Webhook receiver (example)
 
 ```bash
-python3 examples/webhook_receiver.py --port 8787 --path /data/unifi-alarm.json
+python3 examples/webhook_receiver.py --port 8787 --path /data/unify-alarm.json
 ```
 
 In **UniFi** (Protect → Settings → Webhooks / Alarm Manager, or Network alerts):
 
-- URL: `http://<fiestaboard-host>:8787/unifi-alarm`
+- URL: `http://<fiestaboard-host>:8787/unify-alarm`
 - Method: POST
 - Body: JSON (UniFi default payload is fine)
 
@@ -72,8 +72,8 @@ In **UniFi** (Protect → Settings → Webhooks / Alarm Manager, or Network aler
 ```bash
 curl -X POST http://localhost:4420/api/plugins/install \
   -H "Content-Type: application/json" \
-  -d '{"repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unifi-alarm"}'
+  -d '{"repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unify-alarm"}'
 ```
 
-Plugin id: `unifi_alarm`  
+Plugin id: `unify_alarm_web_hook`  
 Author: **peterdgreenway**

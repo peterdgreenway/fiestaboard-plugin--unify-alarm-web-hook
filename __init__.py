@@ -16,7 +16,7 @@ from src.plugins.base import PluginBase, PluginResult
 logger = logging.getLogger(__name__)
 
 NOTE_WIDTH = 15
-UA = "FiestaBoard-UniFi-Alarm/1.0 (+https://fiestaboard.app)"
+UA = "FiestaBoard-Unify-Alarm-WebHook/1.0 (+https://fiestaboard.app)"
 
 RED = "{63}"
 ORANGE = "{64}"
@@ -233,12 +233,12 @@ def _format_note(state: Dict[str, Any]) -> Tuple[str, str, str, str, str, str]:
     return block, row1, row2, row3, c1, c2
 
 
-class UnifiAlarmPlugin(PluginBase):
+class UnifyAlarmWebHookPlugin(PluginBase):
     """Display UniFi alarm state from webhook-updated JSON file or URL."""
 
     @property
     def plugin_id(self) -> str:
-        return "unifi_alarm"
+        return "unify_alarm_web_hook"
 
     def validate_config(self, config: Dict[str, Any]) -> List[str]:
         errors: List[str] = []
@@ -311,5 +311,5 @@ class UnifiAlarmPlugin(PluginBase):
             }
             return PluginResult(available=True, data=data)
         except Exception as e:
-            logger.exception("unifi_alarm error")
+            logger.exception("unify_alarm_web_hook error")
             return PluginResult(available=False, error=str(e)[:120])

@@ -1,4 +1,4 @@
-"""Tests for unifi_alarm plugin."""
+"""Tests for unify_alarm_web_hook plugin."""
 
 import importlib.util
 import json
@@ -32,14 +32,14 @@ sys.modules.setdefault("src.plugins", ModuleType("src.plugins"))
 sys.modules["src.plugins.base"] = fake_base
 
 spec = importlib.util.spec_from_file_location(
-    "unifi_alarm", Path(__file__).resolve().parent.parent / "__init__.py"
+    "unify_alarm_web_hook", Path(__file__).resolve().parent.parent / "__init__.py"
 )
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 
 def test_plugin_id():
-    assert mod.UnifiAlarmPlugin({}).plugin_id == "unifi_alarm"
+    assert mod.UnifyAlarmWebHookPlugin({}).plugin_id == "unify_alarm_web_hook"
 
 
 def test_parse_simple_alarm():
@@ -71,7 +71,7 @@ def test_note_tiles():
 def test_fetch_from_file(tmp_path):
     f = tmp_path / "alarm.json"
     f.write_text(json.dumps({"alarm": True, "name": "Gate", "severity": "high"}))
-    p = mod.UnifiAlarmPlugin({})
+    p = mod.UnifyAlarmWebHookPlugin({})
     p.config = {"state_file": str(f), "refresh_seconds": 15}
     r = p.fetch_data()
     assert r.available

@@ -1,14 +1,14 @@
 {
-  "id": "unifi_alarm",
-  "name": "UniFi Alarm",
+  "id": "unify_alarm_web_hook",
+  "name": "Unify alarm web hook",
   "version": "1.0.0",
-  "description": "UniFi Alarm Manager webhook \u2192 Vestaboard Note. Shows ALARM or ALL CLEAR with colour tiles (15\u00d73).",
+  "description": "UniFi/Unify system alarm webhook state on a Vestaboard Note. Red ALARM / green CLEAR from JSON file or URL updated by the webhook.",
   "author": "peterdgreenway",
   "icon": "alert",
   "category": "data",
-  "repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unifi-alarm",
+  "repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unify-alarm-web-hook",
   "documentation": "docs/SETUP.md",
-  "min_refresh_seconds": 30,
+  "min_refresh_seconds": 10,
   "teaser": "{63}{64} ALARM     ",
   "previews": [
     {
@@ -22,7 +22,7 @@
     {
       "device_type": "flagship",
       "rows": [
-        "{63}{64} UNIFI ALARM    ",
+        "{63}{64} UNIFY ALARM    ",
         "Front door            ",
         "Severity HIGH         ",
         "                      ",
@@ -34,44 +34,30 @@
   "settings_schema": {
     "type": "object",
     "properties": {
-      "webhook_secret": {
+      "state_file": {
         "type": "string",
-        "title": "Webhook secret (optional)",
-        "description": "If set, UniFi must send Authorization: Bearer <secret> or X-Webhook-Secret header.",
+        "title": "Alarm state file path",
+        "description": "JSON file written by the Unify/UniFi webhook receiver (e.g. /data/unify-alarm.json).",
+        "default": "/data/unify-alarm.json"
+      },
+      "state_url": {
+        "type": "string",
+        "title": "Alarm state URL",
+        "description": "Optional HTTP URL returning JSON alarm state.",
         "default": ""
       },
-      "clear_after_seconds": {
-        "type": "integer",
-        "title": "Auto-clear after (seconds)",
-        "description": "Return to ALL CLEAR this many seconds after the last alarm webhook. 0 = never auto-clear.",
-        "default": 300,
-        "minimum": 0,
-        "maximum": 86400
-      },
-      "fire_board_trigger": {
-        "type": "boolean",
-        "title": "Fire board trigger on alarm",
-        "description": "When an alarm webhook arrives, push an urgent trigger so the board can switch page immediately.",
-        "default": true
-      },
-      "trigger_duration_seconds": {
-        "type": "integer",
-        "title": "Trigger duration (seconds)",
-        "default": 60,
-        "minimum": 10,
-        "maximum": 600
-      },
-      "force_clear": {
-        "type": "boolean",
-        "title": "Clear alarm now",
-        "description": "Turn ON and Save Changes to force ALL CLEAR on the Note.",
-        "default": false
+      "webhook_json": {
+        "type": "string",
+        "title": "Test / paste webhook JSON",
+        "description": "Optional inline JSON for testing when file/URL are unavailable.",
+        "default": ""
       },
       "refresh_seconds": {
         "type": "integer",
         "title": "Refresh Interval (seconds)",
-        "default": 60,
-        "minimum": 30,
+        "description": "How often to re-read alarm state. Use 10\u201330 for responsive alerts.",
+        "default": 15,
+        "minimum": 10,
         "maximum": 3600
       }
     }
@@ -81,35 +67,39 @@
       "status",
       "is_alarm",
       "is_clear",
-      "alarm_name",
-      "trigger_key",
-      "device",
-      "value",
+      "name",
+      "zone",
+      "severity",
+      "message",
       "timestamp",
-      "colour",
+      "source",
+      "color",
+      "color2",
       "note_row1",
       "note_row2",
       "note_row3",
       "note_block",
-      "message",
+      "status_line",
       "last_updated"
     ]
   },
   "max_lengths": {
-    "status": 8,
+    "status": 5,
     "is_alarm": 3,
     "is_clear": 3,
-    "alarm_name": 40,
-    "trigger_key": 30,
-    "device": 30,
-    "value": 40,
-    "timestamp": 24,
-    "colour": 4,
+    "name": 40,
+    "zone": 30,
+    "severity": 12,
+    "message": 80,
+    "timestamp": 32,
+    "source": 8,
+    "color": 4,
+    "color2": 4,
     "note_row1": 22,
     "note_row2": 15,
     "note_row3": 15,
     "note_block": 70,
-    "message": 40,
+    "status_line": 40,
     "last_updated": 20
   }
 }
