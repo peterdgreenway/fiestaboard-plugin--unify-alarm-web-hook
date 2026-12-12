@@ -2,19 +2,19 @@
 
 ## 1. Install the plugin
 
-**From a git repository**
+Install the repository through the FiestaBoard plugin manager / Plugins page, using this repository URL:
 
-```bash
-curl -X POST http://YOUR_FIESTABOARD_HOST:4420/api/plugins/install \
-  -H "Content-Type: application/json" \
-  -d '{"repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unifi-protect-webhook"}'
+```
+https://github.com/peterdgreenway/fiestaboard-plugin--unify-alarm-web-hook
 ```
 
-Or copy the plugin folder into FiestaBoard’s `external_plugins/` directory and restart.
+The repository name is **fiestaboard-plugin--unify-alarm-web-hook** (including the double hyphen). Do not use the older repository name.
+
+After installation, confirm that **UniFi Protect Webhook** appears in the Plugins page and enable it. If FiestaBoard reports an installation or loading error, resolve that error before configuring UniFi Protect.
 
 ## 2. Generate a secret token
 
-You need a long, random string that only FiestaBoard and UniFi Protect know.
+Generate a long, random string that only FiestaBoard and UniFi Protect know.
 
 **Option A – terminal (recommended)**
 
@@ -22,71 +22,75 @@ You need a long, random string that only FiestaBoard and UniFi Protect know.
 # 32 random bytes as URL-safe text (~43 characters)
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 
-# or with openssl
+# Or with OpenSSL
 openssl rand -base64 32
 ```
 
-**Option B – password manager**  
-Create a random password of 32+ characters (letters, numbers, symbols fine).
+**Option B – password manager**
 
-**Option C – online**  
-Only if you trust the site; prefer local generation.
+Create a random password of at least 32 characters.
 
-Copy the token somewhere safe. You will paste it in **two** places: FiestaBoard and UniFi Protect.
+Copy the token somewhere safe. You will enter it in **two** places: FiestaBoard and UniFi Protect.
 
-Example token (do **not** reuse this one):
-
-```
-xK9mP2vR7nQ4wL8jT5hF1sA6bC3dE0gH-yU2iO9pZ
-```
+Do not use an example token from documentation.
 
 ## 3. Configure the plugin in FiestaBoard
 
-1. Open FiestaBoard → **Integrations**.
-2. Enable **UniFi Protect Webhook**.
+1. Open FiestaBoard → **Plugins**.
+2. Find and enable **UniFi Protect Webhook**.
 3. Open its settings.
 4. Paste the token into **Webhook Secret Token**.
-5. Set **Default display duration** (e.g. `120`) and **Priority** (`urgent` is typical for alarms).
-6. Optionally edit **Message template** (placeholders: `{name}`, `{key}`, `{device}`, `{source}`).
-7. Save.
+5. Set **Default display duration** (for example, `120` seconds) and **Priority** (typically `urgent` for alarms).
+6. Optionally edit **Message template** using `{name}`, `{key}`, `{device}`, and `{source}`.
+7. Save the settings.
 
-When a token is set, every request without the matching header is rejected with **403**.
+When a secret token is configured, a request without the matching token is rejected by the plugin with **HTTP 403**.
 
-## 4. Point UniFi Protect at FiestaBoard
+## 4. Configure UniFi Protect
 
-1. UniFi Protect → **Alarm Manager** → edit or create an alarm.
+1. Open UniFi Protect → **Alarm Manager** and edit or create an alarm.
 2. Under **Action**, choose **Webhook** → **Custom Webhook**.
-3. Fill in:
+3. Configure the webhook as follows:
 
 | Field | Value |
 | --- | --- |
-| **Delivery URL** | `http://YOUR_FIESTABOARD_HOST:4420/api/plugins/unify_alarm_web_hook/webhook` |
+| **Delivery URL** | `http://YOUR_FIESTABOARD_HOST:YOUR_FIESTABOARD_PORT/api/plugins/unify_alarm_web_hook/receive` |
 | **Delivery method** | **POST** |
-| **Authentication** | **None** (token is sent as a custom header instead) |
+| **Authentication** | **None** (the shared secret is sent as a custom header) |
 | **Default Content** | Selected |
 | **Use Thumbnails** | Off |
 
-4. Click **Add Header** (or equivalent advanced headers UI):
+Replace `YOUR_FIESTABOARD_HOST` and `YOUR_FIESTABOARD_PORT` with the hostname/IP address and port used to access your FiestaBoard installation. For example, if FiestaBoard is reachable at `THE-MATRIX-AI:42715`, the URL is:
+
+```
+http://THE-MATRIX-AI:42715/api/plugins/unify_alarm_web_hook/receive
+```
+
+The port is specific to your installation; `42715` is the port used by the example deployment above, not a universal default.
+
+4. Add a custom header:
 
 | Header name | Header value |
 | --- | --- |
-| `X-Webhook-Token` | *(exact same token you put in FiestaBoard)* |
+| `X-Webhook-Token` | The exact same secret token configured in FiestaBoard |
 
 5. Save the alarm.
 
-If Protect’s UI only supports a single “Authentication” dropdown and no custom headers, check for an advanced / custom headers section. The plugin also accepts:
+The plugin also accepts the token in either of these headers:
 
-- `X-Unifi-Token: <token>`
-- `Authorization: Bearer <token>`
+- `X-Unifi-Token: YOUR_SECRET_TOKEN`
+- `Authorization: Bearer YOUR_SECRET_TOKEN`
 
-## 5. Test
+Use one authentication header, not multiple. Do not put the secret in the URL.
 
-With the token configured:
+## 5. Test the webhook
+
+Run this from a machine that can reach FiestaBoard. Replace the host, port and token with your own values.
 
 ```bash
-curl -X POST "http://YOUR_FIESTABOARD_HOST:4420/api/plugins/unify_alarm_web_hook/webhook" \
+curl -i -X POST "http://YOUR_FIESTABOARD_HOST:YOUR_FIESTABOARD_PORT/api/plugins/unify_alarm_web_hook/receive" \
   -H "Content-Type: application/json" \
-  -H "X-Webhook-Token: YOUR_SECRET_TOKEN_HERE" \
+  -H "X-Webhook-Token: YOUR_SECRET_TOKEN" \
   -d '{
     "alarm": {
       "name": "Test Motion",
@@ -97,22 +101,29 @@ curl -X POST "http://YOUR_FIESTABOARD_HOST:4420/api/plugins/unify_alarm_web_hook
   }'
 ```
 
-- **200 / success** and board updates → token and URL are correct.
-- **403** → token missing or does not match.
-- **404** → wrong path or plugin not installed/enabled; try alternate paths documented in the plugin README.
+Interpret the response:
 
-## Network notes
+- **HTTP 200 / success** – the request was accepted; check that the alarm trigger appears on the board.
+- **HTTP 403** – the plugin received the request but its shared-secret token is missing or does not match.
+- **HTTP 404** – check that the plugin is installed and enabled, and that the URL ends exactly in `/receive`.
+- **HTTP 400** – the request body is not valid JSON.
 
-- Protect (UniFi OS / NVR) must be able to reach FiestaBoard on the chosen host and port.
-- Prefer a private LAN URL. If the endpoint is reachable from the internet, **always** set a strong token.
-- Leaving **Webhook Secret Token** empty disables auth (any POST is accepted). Only do this on a closed network.
+A FiestaBoard global authentication response such as **HTTP 401 Not authenticated** is different from the plugin's own token rejection. It means the request was stopped by FiestaBoard's session-authentication layer before the plugin handled it.
+
+## Network and security notes
+
+- UniFi Protect (UniFi OS / NVR) must be able to reach FiestaBoard on the configured host and port.
+- Prefer a private LAN URL. If the endpoint is reachable from the internet, always configure a strong shared-secret token and restrict network access where possible.
+- Leaving **Webhook Secret Token** empty disables the plugin's own token check. Only do this on a suitably restricted private network.
+- Keep the token private. Do not paste it into public issues, screenshots, or repository files.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| 403 | Token mismatch, wrong header name, or trailing spaces |
-| 404 | Plugin not installed/enabled, or incorrect webhook path |
-| 400 | Body not valid JSON; use POST |
-| Board never changes | Plugin disabled, no trigger page, priority too low, or duration expired |
-| Empty name on board | Set a clear alarm name in Protect Alarm Manager |
+| HTTP 401 | FiestaBoard global session authentication blocked the request before it reached the plugin. |
+| HTTP 403 | Plugin shared-secret token is missing, incorrect, or contains extra whitespace. |
+| HTTP 404 | Plugin is not installed/enabled, or the endpoint path is incorrect. Confirm the final path is `/receive`. |
+| HTTP 400 | Request body is not valid JSON; send an HTTP POST with JSON content. |
+| Board never changes | Check that the plugin is enabled, a trigger page is configured, priority is appropriate, and display duration has not expired. |
+| Empty alarm name | Set a clear alarm name in UniFi Protect Alarm Manager. |
