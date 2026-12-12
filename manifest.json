@@ -1,105 +1,91 @@
 {
-  "id": "unify_alarm_web_hook",
-  "name": "Unify alarm web hook",
-  "version": "1.1.0",
-  "description": "Unify/UniFi alarm webhook state on Vestaboard Note. Reads app_data/unify-alarm.json (Docker-shared app_data). Webhook port 42715.",
-  "author": "peterdgreenway",
-  "icon": "alert",
-  "category": "data",
-  "repository": "https://github.com/peterdgreenway/fiestaboard-plugin--unify-alarm-web-hook",
-  "documentation": "docs/SETUP.md",
-  "min_refresh_seconds": 10,
-  "teaser": "{63}{64} ALARM     ",
+  "id": "fiestaboard_plugin_unifi_protect_webhook",
+  "name": "UniFi Protect Webhook",
+  "version": "1.1.2",
+  "description": "Receive UniFi Protect Alarm Manager webhooks and display the alarm message on your Vestaboard. Supports a shared-secret token for authentication.",
+  "author": "Community",
+  "icon": "shield-alert",
+  "category": "home",
+  "supports_triggers": true,
+  "fiestaboard_version": ">=9.5.0",
+  "settings_schema": {
+    "type": "object",
+    "properties": {
+      "secret_token": {
+        "type": "string",
+        "title": "Webhook Secret Token",
+        "description": "Shared secret required on every webhook. Generate a long random string (see SETUP.md). UniFi Protect must send it as header X-Webhook-Token. Leave empty only on a fully private LAN (any request will be accepted).",
+        "ui:widget": "password"
+      },
+      "default_duration_seconds": {
+        "type": "integer",
+        "title": "Default display duration (seconds)",
+        "description": "How long the alarm page stays on the board after a webhook (unless cleared sooner).",
+        "default": 120,
+        "minimum": 15,
+        "maximum": 3600
+      },
+      "priority": {
+        "type": "string",
+        "title": "Trigger priority",
+        "description": "Higher priority interrupts lower-priority content.",
+        "enum": [
+          "normal",
+          "high",
+          "urgent"
+        ],
+        "default": "urgent"
+      },
+      "message_template": {
+        "type": "string",
+        "title": "Message template",
+        "description": "Text shown on the board. Placeholders: {name}, {key}, {device}, {source}. Keep short for Note (15 cols).",
+        "default": "ALARM: {name}",
+        "ui:widget": "textarea"
+      }
+    },
+    "required": []
+  },
+  "variables": {
+    "simple": [
+      "alarm_name",
+      "trigger_key",
+      "device",
+      "source",
+      "timestamp",
+      "message",
+      "last_received"
+    ]
+  },
+  "max_lengths": {
+    "alarm_name": 15,
+    "trigger_key": 15,
+    "device": 15,
+    "source": 15,
+    "timestamp": 15,
+    "message": 15,
+    "last_received": 15
+  },
+  "teaser": "{63}PROTECT ALARM",
   "previews": [
     {
       "device_type": "note",
       "rows": [
-        "{63}{64} ALARM     ",
-        "FRONT DOOR     ",
-        "HIGH           "
+        "{63}   ALARM   ",
+        "Motion Detected",
+        "Front Door Cam"
       ]
     },
     {
       "device_type": "flagship",
       "rows": [
-        "{63}{64} UNIFY ALARM    ",
-        "Front door            ",
-        "Severity HIGH         ",
-        "                      ",
-        "                      ",
-        "                      "
+        "{63}  PROTECT ALARM  ",
+        "                    ",
+        "  Motion Detected   ",
+        "  Front Door Camera ",
+        "                    ",
+        "     14:32:05       "
       ]
     }
-  ],
-  "settings_schema": {
-    "type": "object",
-    "properties": {
-      "state_file": {
-        "type": "string",
-        "title": "Alarm state file (app_data)",
-        "description": "JSON file in the shared Docker folder app_data (default: app_data/unify-alarm.json). Written by the webhook receiver on port 42715.",
-        "default": "app_data/unify-alarm.json"
-      },
-      "state_url": {
-        "type": "string",
-        "title": "Alarm state URL",
-        "description": "Optional HTTP URL returning JSON alarm state.",
-        "default": ""
-      },
-      "webhook_json": {
-        "type": "string",
-        "title": "Test / paste webhook JSON",
-        "description": "Optional inline JSON for testing when file/URL are unavailable.",
-        "default": ""
-      },
-      "refresh_seconds": {
-        "type": "integer",
-        "title": "Refresh Interval (seconds)",
-        "description": "How often to re-read alarm state. Use 10\u201330 for responsive alerts.",
-        "default": 15,
-        "minimum": 10,
-        "maximum": 3600
-      }
-    }
-  },
-  "variables": {
-    "simple": [
-      "status",
-      "is_alarm",
-      "is_clear",
-      "name",
-      "zone",
-      "severity",
-      "message",
-      "timestamp",
-      "source",
-      "color",
-      "color2",
-      "note_row1",
-      "note_row2",
-      "note_row3",
-      "note_block",
-      "status_line",
-      "last_updated"
-    ]
-  },
-  "max_lengths": {
-    "status": 5,
-    "is_alarm": 3,
-    "is_clear": 3,
-    "name": 40,
-    "zone": 30,
-    "severity": 12,
-    "message": 80,
-    "timestamp": 32,
-    "source": 8,
-    "color": 4,
-    "color2": 4,
-    "note_row1": 22,
-    "note_row2": 15,
-    "note_row3": 15,
-    "note_block": 70,
-    "status_line": 40,
-    "last_updated": 20
-  }
+  ]
 }

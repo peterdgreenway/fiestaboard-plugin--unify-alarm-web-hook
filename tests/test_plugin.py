@@ -1,79 +1,93 @@
-"""Tests for unify_alarm_web_hook plugin."""
+"""Basic tests for UniFi Protect Webhook plugin."""
 
-import importlib.util
-import json
-import sys
-from pathlib import Path
-from types import ModuleType
+from __future__ import annotations
 
-fake_base = ModuleType("src.plugins.base")
+import pytest
+from unittest.mock import MagicMock, patch
 
-
-class PluginBase:
-    def __init__(self, manifest=None):
-        self.manifest = manifest or {}
-        self.config = {}
-
-    def clear_cache(self):
-        pass
+# When running inside the full FiestaBoard tree, imports resolve against src.
+# For a standalone external plugin these tests illustrate expected behaviour;
+# run them from the FiestaBoard repo after placing the plugin under plugins/
+# or external_plugins/.
 
 
-class PluginResult:
-    def __init__(self, available=True, data=None, error=None):
-        self.available = available
-        self.data = data or {}
-        self.error = error
+SAMPLE_PAYLOAD = {
+    "alarm": {
+        "name": "test post",
+        "sources": [],
+        "conditions": [
+            {"condition": {"type": "is", "source": "motion"}}
+        ],
+        "triggers": [
+            {"key": "motion", "device": "74ACB99F4E24"}
+        ],
+    },
+    "timestamp": 1722526793954,
+}
 
 
-fake_base.PluginBase = PluginBase
-fake_base.PluginResult = PluginResult
-sys.modules.setdefault("src", ModuleType("src"))
-sys.modules.setdefault("src.plugins", ModuleType("src.plugins"))
-sys.modules["src.plugins.base"] = fake_base
+def _make_plugin(config=None):
+    """Instantiate the plugin with a minimal config (avoids full app bootstrap)."""
+    from unifi_protect_webhook import UnifiProtectWebhookPlugin  # type: ignore
 
-spec = importlib.util.spec_from_file_location(
-    "unify_alarm_web_hook", Path(__file__).resolve().parent.parent / "__init__.py"
-)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-
-
-def test_plugin_id():
-    assert mod.UnifyAlarmWebHookPlugin({}).plugin_id == "unify_alarm_web_hook"
-
-
-def test_parse_simple_alarm():
-    s = mod._parse_unifi_payload({"alarm": True, "name": "Front door", "severity": "high"})
-    assert s["active"] is True
-    assert s["name"] == "Front door"
-
-
-def test_parse_clear():
-    s = mod._parse_unifi_payload({"alarm": False, "name": "System"})
-    assert s["active"] is False
+    plugin = UnifiProtectWebhookPlugin.__new__(UnifiProtectWebhookPlugin)
+    plugin.config = config or {
+        "default_duration_seconds": 120,
+        "priority": "urgent",
+        "message_template": "ALARM: {name}",
+    }
+    plugin._last = {
+        "alarm_name": "",
+        "trigger_key": "",
+        "device": "",
+        "source": "",
+        "timestamp": "",
+        "message": "",
+        "last_received": "",
+    }
+    return plugin
 
 
-def test_parse_event_string():
-    s = mod._parse_unifi_payload({"event": "alarm.triggered", "name": "Motion"})
-    assert s["active"] is True
+def test_parse_payload_full():
+    plugin = _make_plugin()
+    name, key, device, source, ts = plugin._parse_payload(SAMPLE_PAYLOAD)
+    assert name == "test post"
+    assert key == "motion"
+    assert device == "74ACB99F4E24"
+    assert source == "motion"
+    assert "2024" in ts or "UTC" in ts
 
 
-def test_note_tiles():
-    block, r1, r2, r3, c1, c2 = mod._format_note(
-        {"active": True, "name": "Front door", "severity": "high", "zone": "Entrance"}
-    )
-    assert mod._tile_len(r1) <= 15
-    assert len(r2) == 15
-    assert len(r3) == 15
-    assert "ALARM" in r1
+def test_parse_payload_empty():
+    plugin = _make_plugin()
+    name, key, device, source, ts = plugin._parse_payload({})
+    assert name == "Protect Alarm"
+    assert key == ""
+    assert device == ""
 
 
-def test_fetch_from_file(tmp_path):
-    f = tmp_path / "alarm.json"
-    f.write_text(json.dumps({"alarm": True, "name": "Gate", "severity": "high"}))
-    p = mod.UnifyAlarmWebHookPlugin({})
-    p.config = {"state_file": str(f), "refresh_seconds": 15}
-    r = p.fetch_data()
-    assert r.available
-    assert r.data["status"] == "ALARM"
-    assert r.data["name"] == "Gate"
+def test_auth_rejects_bad_token():
+    plugin = _make_plugin({"secret_token": "s3cret"})
+    with pytest.raises(PermissionError):
+        plugin._check_auth({"X-Webhook-Token": "wrong"})
+
+
+def test_auth_accepts_good_token():
+    plugin = _make_plugin({"secret_token": "s3cret"})
+    plugin._check_auth({"X-Webhook-Token": "s3cret"})  # should not raise
+
+
+def test_auth_skips_when_no_secret():
+    plugin = _make_plugin({})
+    plugin._check_auth({})  # should not raise
+
+
+def test_validate_config_ok():
+    plugin = _make_plugin()
+    assert plugin.validate_config({"default_duration_seconds": 60, "priority": "high"}) == []
+
+
+def test_validate_config_bad_duration():
+    plugin = _make_plugin()
+    errs = plugin.validate_config({"default_duration_seconds": 5})
+    assert any("duration" in e for e in errs)

@@ -1,337 +1,235 @@
-"""UniFi system alarm — show alarm state from a UniFi webhook on Vestaboard Note."""
+"""
+UniFi Protect Webhook plugin for FiestaBoard.
+
+Receives HTTP POST (or GET) webhooks from UniFi Protect Alarm Manager and
+fires a high-priority trigger so the alarm message appears on the Vestaboard
+immediately. Also exposes the most recent alarm as template variables.
+"""
 
 from __future__ import annotations
 
-import json
+import hmac
 import logging
-import re
-import urllib.error
-import urllib.request
+import secrets
 from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
-from src.plugins.base import PluginBase, PluginResult
+from src.plugins.base import PluginBase, PluginResult, TriggerResult
+from src.triggers import TriggerPriority
 
 logger = logging.getLogger(__name__)
 
-NOTE_WIDTH = 15
-UA = "FiestaBoard-Unify-Alarm-WebHook/1.0 (+https://fiestaboard.app)"
-
-RED = "{63}"
-ORANGE = "{64}"
-YELLOW = "{65}"
-GREEN = "{66}"
-BLUE = "{67}"
-VIOLET = "{68}"
-WHITE = "{69}"
+PRIORITY_MAP = {
+    "normal": TriggerPriority.NORMAL,
+    "high": TriggerPriority.HIGH,
+    "urgent": TriggerPriority.URGENT,
+}
 
 
-def _tile_len(s: str) -> int:
-    codes = re.findall(r"\{\d{2}\}", s)
-    stripped = re.sub(r"\{\d{2}\}", "", s)
-    return len(stripped) + len(codes)
-
-
-def _pad(s: str, width: int = NOTE_WIDTH) -> str:
-    return (s or "")[:width].ljust(width)
-
-
-def _resolve_state_path(path: str) -> Path:
-    """Resolve state file path; prefer shared Docker app_data folder."""
-    p = Path(path).expanduser()
-    if p.is_file():
-        return p
-    # Relative paths: try as-is, then under /app, then cwd
-    candidates = [
-        p,
-        Path.cwd() / p,
-        Path("/app") / p,
-        Path("/app/app_data") / p.name,
-        Path("app_data") / p.name,
-    ]
-    for c in candidates:
-        try:
-            if c.is_file():
-                return c
-        except OSError:
-            continue
-    return p
-
-
-def _load_json_file(path: str) -> Optional[Dict[str, Any]]:
-    try:
-        p = _resolve_state_path(path)
-        if not p.is_file():
-            return None
-        return json.loads(p.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, json.JSONDecodeError) as e:
-        logger.warning("Could not read state file %s: %s", path, e)
-        return None
-
-
-def _load_json_url(url: str, timeout: int = 10) -> Optional[Dict[str, Any]]:
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="replace"))
-    except (OSError, urllib.error.URLError, json.JSONDecodeError) as e:
-        logger.warning("Could not fetch state URL %s: %s", url, e)
-        return None
-
-
-def _truthy(val: Any) -> bool:
-    if isinstance(val, bool):
-        return val
-    if isinstance(val, (int, float)):
-        return val != 0
-    if isinstance(val, str):
-        return val.strip().lower() in ("1", "true", "yes", "on", "alarm", "active", "triggered")
-    return False
-
-
-def _parse_unifi_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Normalise UniFi Protect / Network webhook payloads and simple state files.
-
-    Supported shapes (examples):
-
-    Simple state file / intermediary:
-      {"alarm": true, "name": "Front door", "severity": "high", "message": "..."}
-
-    UniFi Protect-style (varies by version):
-      {"alarm": {...}, "alarm_name": "...", "type": "alarm", "event": "triggered"}
-      {"event": "alarm.triggered", "data": {"name": "...", "severity": "..."}}
-    """
-    data = raw if isinstance(raw, dict) else {}
-
-    # Nested data/event wrappers
-    nested = data.get("data") if isinstance(data.get("data"), dict) else {}
-    alarm_obj = data.get("alarm") if isinstance(data.get("alarm"), dict) else {}
-
-    # Active?
-    active = False
-    for key in (
-        "alarm",
-        "active",
-        "triggered",
-        "is_alarm",
-        "alarm_active",
-        "armed",
-    ):
-        if key in data and not isinstance(data.get(key), dict):
-            active = _truthy(data.get(key))
-            break
-    else:
-        # Event strings
-        event = str(
-            data.get("event")
-            or data.get("type")
-            or data.get("action")
-            or nested.get("event")
-            or ""
-        ).lower()
-        if any(
-            x in event
-            for x in (
-                "alarm.triggered",
-                "alarm_triggered",
-                "triggered",
-                "intrusion",
-                "alarm.active",
-            )
-        ):
-            active = True
-        elif any(
-            x in event
-            for x in (
-                "alarm.cleared",
-                "alarm_cleared",
-                "cleared",
-                "resolved",
-                "alarm.inactive",
-            )
-        ):
-            active = False
-        elif alarm_obj:
-            active = _truthy(alarm_obj.get("active") or alarm_obj.get("triggered") or True)
-
-    name = (
-        data.get("name")
-        or data.get("alarm_name")
-        or data.get("device")
-        or data.get("device_name")
-        or nested.get("name")
-        or alarm_obj.get("name")
-        or data.get("source")
-        or "UniFi"
-    )
-    name = str(name).strip()[:40] or "UniFi"
-
-    severity = str(
-        data.get("severity")
-        or data.get("priority")
-        or nested.get("severity")
-        or alarm_obj.get("severity")
-        or ("high" if active else "none")
-    ).strip().lower()[:12]
-
-    message = str(
-        data.get("message")
-        or data.get("text")
-        or data.get("description")
-        or nested.get("message")
-        or alarm_obj.get("message")
-        or ("ALARM" if active else "CLEAR")
-    ).strip()[:80]
-
-    timestamp = str(
-        data.get("timestamp")
-        or data.get("time")
-        or data.get("ts")
-        or nested.get("timestamp")
-        or ""
-    )[:32]
-
-    zone = str(
-        data.get("zone")
-        or data.get("area")
-        or nested.get("zone")
-        or alarm_obj.get("zone")
-        or ""
-    ).strip()[:30]
-
-    return {
-        "active": active,
-        "name": name,
-        "severity": severity,
-        "message": message,
-        "timestamp": timestamp,
-        "zone": zone,
-    }
-
-
-def _format_note(state: Dict[str, Any]) -> Tuple[str, str, str, str, str, str]:
-    """
-    Note 15×3.
-
-    Alarm:
-      {63}{64} ALARM
-      FRONT DOOR
-      HIGH
-
-    Clear:
-      {66}{66} CLEAR
-      ALL QUIET
-      UNIFI
-    """
-    active = bool(state.get("active"))
-    name = str(state.get("name") or "UniFi").upper()
-    severity = str(state.get("severity") or "").upper()
-    zone = str(state.get("zone") or "").upper()
-
-    if active:
-        c1, c2 = RED, ORANGE
-        row1_body = " ALARM"
-        row2 = _pad(name[:NOTE_WIDTH])
-        row3_src = zone or severity or "ACTIVE"
-        row3 = _pad(row3_src[:NOTE_WIDTH])
-    else:
-        c1, c2 = GREEN, GREEN
-        row1_body = " CLEAR"
-        row2 = _pad((zone or name or "ALL QUIET")[:NOTE_WIDTH])
-        row3 = _pad("UNIFI")
-
-    text_budget = NOTE_WIDTH - 2
-    body = row1_body[:text_budget].ljust(text_budget)
-    row1 = f"{c1}{c2}{body}"
-    while _tile_len(row1) > NOTE_WIDTH and len(body) > 0:
-        body = body[:-1]
-        row1 = f"{c1}{c2}{body.ljust(text_budget)[:text_budget]}"
-
-    row2 = _pad(row2)
-    row3 = _pad(row3)
-    block = f"{row1}\n{row2}\n{row3}"
-    return block, row1, row2, row3, c1, c2
-
-
-class UnifyAlarmWebHookPlugin(PluginBase):
-    """Display UniFi alarm state from webhook-updated JSON file or URL."""
+class UnifiProtectWebhookPlugin(PluginBase):
+    """Receive UniFi Protect Alarm Manager webhooks and surface them on the board."""
 
     @property
     def plugin_id(self) -> str:
-        return "unify_alarm_web_hook"
+        return "fiestaboard_plugin_unifi_protect_webhook"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # In-memory store of the most recent alarm (survives until process restart)
+        self._last: Dict[str, Any] = {
+            "alarm_name": "",
+            "trigger_key": "",
+            "device": "",
+            "source": "",
+            "timestamp": "",
+            "message": "",
+            "last_received": "",
+        }
+
+    # ------------------------------------------------------------------
+    # Data for templates
+    # ------------------------------------------------------------------
+
+    def fetch_data(self) -> PluginResult:
+        """Return the last received alarm (if any) as template variables."""
+        return PluginResult(available=True, data=dict(self._last))
+
+    # ------------------------------------------------------------------
+    # Webhook entry point
+    # ------------------------------------------------------------------
+
+    def receive_payload(
+        self,
+        payload: Any,
+        headers: Dict[str, str],
+        raw_body: bytes = b"",
+    ) -> None:
+        """
+        Called by FiestaBoard when a request hits the plugin webhook endpoint.
+
+        UniFi Protect example POST body:
+        {
+          "alarm": {
+            "name": "Motion at Front Door",
+            "sources": [],
+            "conditions": [{"condition": {"type": "is", "source": "motion"}}],
+            "triggers": [{"key": "motion", "device": "74ACB99F4E24"}]
+          },
+          "timestamp": 1722526793954
+        }
+        """
+        self._check_auth(headers)
+
+        alarm_name, trigger_key, device, source, ts = self._parse_payload(payload)
+
+        # Build display message from user template
+        template = (self.config or {}).get("message_template") or "ALARM: {name}"
+        message = (
+            template.replace("{name}", alarm_name or "Protect Alarm")
+            .replace("{key}", trigger_key or "")
+            .replace("{device}", device or "")
+            .replace("{source}", source or "")
+        )
+        # Fit the narrowest board (Note = 15 tiles). Flagship pages can still
+        # use longer multi-line layouts via template variables if desired.
+        max_w = 15
+        message = message.upper().strip()[:max_w]
+
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+        self._last = {
+            "alarm_name": (alarm_name or "")[:max_w],
+            "trigger_key": (trigger_key or "")[:max_w],
+            "device": (device or "")[:max_w],
+            "source": (source or "")[:max_w],
+            "timestamp": (ts or "")[:max_w],
+            "message": message,
+            "last_received": now_iso[:max_w],
+        }
+
+        duration = int((self.config or {}).get("default_duration_seconds") or 120)
+        priority_name = (self.config or {}).get("priority") or "urgent"
+        priority = PRIORITY_MAP.get(priority_name, TriggerPriority.URGENT)
+
+        trigger_id = f"unifi_protect_{ts or int(datetime.now(timezone.utc).timestamp())}"
+
+        logger.info(
+            "UniFi Protect webhook: name=%r key=%r device=%r → firing trigger %s",
+            alarm_name,
+            trigger_key,
+            device,
+            trigger_id,
+        )
+
+        self.fire_trigger(
+            TriggerResult(
+                triggered=True,
+                trigger_id=trigger_id,
+                message=message,
+                priority=priority,
+                duration_seconds=duration,
+                data={
+                    "alarm_name": self._last["alarm_name"],
+                    "trigger_key": self._last["trigger_key"],
+                    "device": self._last["device"],
+                    "source": self._last["source"],
+                    "timestamp": self._last["timestamp"],
+                },
+            )
+        )
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    def _check_auth(self, headers: Dict[str, str]) -> None:
+        """Shared-secret check. Raises PermissionError → 403 when configured.
+
+        Accepted sources (first match wins):
+          - Header: X-Webhook-Token: <token>
+          - Header: X-Unifi-Token: <token>
+          - Header: Authorization: Bearer <token>
+        """
+        secret = str((self.config or {}).get("secret_token") or "").strip()
+        if not secret:
+            # No token configured → open endpoint (only safe on a private LAN)
+            return
+
+        lower = {str(k).lower(): str(v) for k, v in (headers or {}).items()}
+        provided = (
+            lower.get("x-webhook-token")
+            or lower.get("x-unifi-token")
+            or ""
+        )
+        if not provided:
+            auth = lower.get("authorization") or ""
+            if auth.lower().startswith("bearer "):
+                provided = auth[7:].strip()
+
+        # Constant-time compare to avoid timing side-channels
+        if not provided or not hmac.compare_digest(provided, secret):
+            logger.warning("UniFi Protect webhook: invalid or missing secret token")
+            raise PermissionError("Invalid webhook token")
+
+    def _parse_payload(self, payload: Any) -> tuple[str, str, str, str, str]:
+        """
+        Extract useful fields from UniFi Protect webhook body.
+        Tolerates missing keys and both POST JSON and simple GET-style payloads.
+        """
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            # Some gateways send the body as a string
+            return str(payload)[:40], "", "", "", ""
+
+        alarm = payload.get("alarm") or {}
+        if not isinstance(alarm, dict):
+            alarm = {}
+
+        name = str(alarm.get("name") or payload.get("name") or "Protect Alarm")
+
+        # First trigger entry (most common case)
+        triggers = alarm.get("triggers") or []
+        trigger_key = ""
+        device = ""
+        if triggers and isinstance(triggers, list) and isinstance(triggers[0], dict):
+            trigger_key = str(triggers[0].get("key") or "")
+            device = str(triggers[0].get("device") or "")
+
+        # Condition source (e.g. "motion")
+        source = ""
+        conditions = alarm.get("conditions") or []
+        if conditions and isinstance(conditions, list):
+            first = conditions[0]
+            if isinstance(first, dict):
+                cond = first.get("condition") or first
+                if isinstance(cond, dict):
+                    source = str(cond.get("source") or cond.get("type") or "")
+
+        # Timestamp (ms epoch → readable)
+        ts_raw = payload.get("timestamp")
+        ts = ""
+        if ts_raw is not None:
+            try:
+                ms = int(ts_raw)
+                ts = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime(
+                    "%Y-%m-%d %H:%M:%S UTC"
+                )
+            except (TypeError, ValueError, OSError):
+                ts = str(ts_raw)
+
+        return name, trigger_key, device, source, ts
 
     def validate_config(self, config: Dict[str, Any]) -> List[str]:
         errors: List[str] = []
-        refresh = config.get("refresh_seconds", 30)
-        if not isinstance(refresh, int) or refresh < 10:
-            errors.append("refresh_seconds must be an integer >= 10")
-        # At least one source recommended (not hard-required so paste JSON works)
+        duration = config.get("default_duration_seconds")
+        if duration is not None:
+            try:
+                d = int(duration)
+                if d < 15 or d > 3600:
+                    errors.append("default_duration_seconds must be between 15 and 3600")
+            except (TypeError, ValueError):
+                errors.append("default_duration_seconds must be an integer")
+        priority = config.get("priority")
+        if priority is not None and priority not in PRIORITY_MAP:
+            errors.append("priority must be one of: normal, high, urgent")
         return errors
-
-    def on_config_change(self, old_config: Dict[str, Any], new_config: Dict[str, Any]) -> None:
-        try:
-            self.clear_cache()
-        except Exception:
-            pass
-
-    def fetch_data(self) -> PluginResult:
-        try:
-            state_file = (self.config.get("state_file") or "app_data/unify-alarm.json").strip()
-            state_url = (self.config.get("state_url") or "").strip()
-            inline = (self.config.get("webhook_json") or "").strip()
-
-            raw: Optional[Dict[str, Any]] = None
-            source = "none"
-
-            if state_file:
-                raw = _load_json_file(state_file)
-                if raw is not None:
-                    source = "file"
-            if raw is None and state_url:
-                raw = _load_json_url(state_url)
-                if raw is not None:
-                    source = "url"
-            if raw is None and inline:
-                try:
-                    parsed = json.loads(inline)
-                    if isinstance(parsed, dict):
-                        raw = parsed
-                        source = "inline"
-                except json.JSONDecodeError:
-                    return PluginResult(available=False, error="webhook_json is not valid JSON")
-
-            if raw is None:
-                return PluginResult(
-                    available=False,
-                    error="No alarm state — set state_file, state_url, or webhook_json",
-                )
-
-            state = _parse_unifi_payload(raw)
-            block, r1, r2, r3, c1, c2 = _format_note(state)
-
-            status = "ALARM" if state["active"] else "CLEAR"
-            data = {
-                "status": status,
-                "is_alarm": "YES" if state["active"] else "NO",
-                "is_clear": "NO" if state["active"] else "YES",
-                "name": state["name"][:40],
-                "zone": state["zone"][:30],
-                "severity": state["severity"][:12],
-                "message": state["message"][:80],
-                "timestamp": state["timestamp"][:32],
-                "source": source,
-                "color": c1,
-                "color2": c2,
-                "note_row1": r1,
-                "note_row2": r2,
-                "note_row3": r3,
-                "note_block": block,
-                "status_line": f"{status} {state['name']}"[:40],
-                "last_updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-            }
-            return PluginResult(available=True, data=data)
-        except Exception as e:
-            logger.exception("unify_alarm_web_hook error")
-            return PluginResult(available=False, error=str(e)[:120])
