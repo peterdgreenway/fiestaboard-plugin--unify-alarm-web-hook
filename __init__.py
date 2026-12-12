@@ -19,10 +19,14 @@ from src.triggers import TriggerPriority
 
 logger = logging.getLogger(__name__)
 
+# FiestaBoard exposes AMBIENT, NOTABLE, URGENT and CRITICAL tiers.
+# Map the plugin's user-facing levels onto those supported tiers.  Keep these
+# references compatible with the current FiestaBoard API (there is no NORMAL
+# or HIGH enum member).
 PRIORITY_MAP = {
-    "normal": TriggerPriority.NORMAL,
-    "high": TriggerPriority.HIGH,
-    "urgent": TriggerPriority.URGENT,
+    "normal": TriggerPriority.NOTABLE,
+    "high": TriggerPriority.URGENT,
+    "urgent": TriggerPriority.CRITICAL,
 }
 
 
@@ -108,7 +112,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
 
         duration = int((self.config or {}).get("default_duration_seconds") or 120)
         priority_name = (self.config or {}).get("priority") or "urgent"
-        priority = PRIORITY_MAP.get(priority_name, TriggerPriority.URGENT)
+        priority = PRIORITY_MAP.get(priority_name, TriggerPriority.CRITICAL)
 
         trigger_id = f"unifi_protect_{ts or int(datetime.now(timezone.utc).timestamp())}"
 
