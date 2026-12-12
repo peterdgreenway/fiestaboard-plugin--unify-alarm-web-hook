@@ -6,7 +6,7 @@ Receive UniFi Protect Alarm Manager webhooks and display the alarm on your Vesta
 
 ## Overview
 
-When an alarm fires in UniFi Protect, Alarm Manager can POST (or GET) a webhook to FiestaBoard. This plugin parses the official Protect payload, stores the latest alarm as template variables, and immediately fires a high-priority trigger so the board shows the alarm message without waiting for the next poll cycle.
+When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webhook to FiestaBoard. The plugin parses the Protect payload, stores the latest alarm as template variables, and fires a high-priority trigger so the board can show the alarm without waiting for the next polling cycle.
 
 ## Template Variables
 
@@ -52,27 +52,31 @@ Device: {{unify_alarm_web_hook.device}}
 
 ## Features
 
-- Parses official UniFi Protect Alarm Manager POST body
-- Shared-secret token auth (`X-Webhook-Token` header; constant-time compare)
+- Parses UniFi Protect Alarm Manager JSON delivered by HTTP POST
+- Shared-secret token authentication (`X-Webhook-Token` header; constant-time comparison)
 - Immediate trigger (no polling delay)
-- Last alarm available as template variables for scheduled pages
+- Latest alarm available as template variables for scheduled pages
 - Works with Vestaboard Note and Flagship
 
-## Webhook URL
+## Webhook Endpoint
 
-After enabling the plugin, FiestaBoard exposes a webhook endpoint of the form:
+The plugin receives webhook requests at:
 
 ```
-POST /api/plugins/unify_alarm_web_hook/webhook
+POST /api/plugins/unify_alarm_web_hook/receive
 ```
 
-(Exact path may vary by FiestaBoard version; check the Integrations page or API docs for the live URL, including any base path or token query parameter your deployment uses.)
+Use the hostname or IP address and port on which your FiestaBoard instance is reachable. For example, a FiestaBoard installation listening on port `42715` would use:
 
-Point UniFi Protect → Alarm Manager → Action → Webhook → Custom Webhook at that URL. Prefer **HTTP POST** so the full alarm JSON is delivered.
+```
+http://YOUR_FIESTABOARD_HOST:42715/api/plugins/unify_alarm_web_hook/receive
+```
+
+The port is installation-specific; `42715` is an example for one deployment, not a universal FiestaBoard default. Configure UniFi Protect → Alarm Manager → Action → Webhook → Custom Webhook to send **POST** requests to the full URL. Configure the shared-secret header as described in the [setup guide](./docs/SETUP.md).
 
 ## Payload Reference
 
-UniFi Protect example (from Ubiquiti docs):
+Example UniFi Protect payload:
 
 ```json
 {
@@ -102,5 +106,5 @@ UniFi Protect example (from Ubiquiti docs):
 
 - Inherits from `PluginBase`
 - Implements `receive_payload` + `fire_trigger` (push pattern)
-- Keeps last alarm in memory for `fetch_data()`
+- Keeps the latest alarm in memory for `fetch_data()`
 - No external API keys required
