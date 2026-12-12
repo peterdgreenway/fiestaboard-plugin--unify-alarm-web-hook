@@ -60,7 +60,7 @@ When a token is set, every request without the matching header is rejected with 
 
 | Field | Value |
 | --- | --- |
-| **Delivery URL** | `http://YOUR_FIESTABOARD_HOST:4420/api/plugins/fiestaboard_plugin_unifi_protect_webhook/webhook` |
+| **Delivery URL** | `http://YOUR_FIESTABOARD_HOST:4420/api/plugins/unify_alarm_web_hook/webhook` |
 | **Delivery method** | **POST** |
 | **Authentication** | **None** (token is sent as a custom header instead) |
 | **Default Content** | Selected |
@@ -84,7 +84,7 @@ If Protect’s UI only supports a single “Authentication” dropdown and no cu
 With the token configured:
 
 ```bash
-curl -X POST "http://YOUR_FIESTABOARD_HOST:4420/api/plugins/fiestaboard_plugin_unifi_protect_webhook/webhook" \
+curl -X POST "http://YOUR_FIESTABOARD_HOST:4420/api/plugins/unify_alarm_web_hook/webhook" \
   -H "Content-Type: application/json" \
   -H "X-Webhook-Token: YOUR_SECRET_TOKEN_HERE" \
   -d '{

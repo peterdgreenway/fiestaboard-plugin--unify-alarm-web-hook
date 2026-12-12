@@ -12,13 +12,13 @@ When an alarm fires in UniFi Protect, Alarm Manager can POST (or GET) a webhook 
 
 | Variable | Description | Example |
 | --- | --- | --- |
-| `fiestaboard_plugin_unifi_protect_webhook.alarm_name` | Alarm name from Protect | Motion at Front Door |
-| `fiestaboard_plugin_unifi_protect_webhook.trigger_key` | Trigger key (e.g. motion) | motion |
-| `fiestaboard_plugin_unifi_protect_webhook.device` | Device MAC / ID | 74ACB99F4E24 |
-| `fiestaboard_plugin_unifi_protect_webhook.source` | Condition source | motion |
-| `fiestaboard_plugin_unifi_protect_webhook.timestamp` | Alarm time (UTC) | 2024-08-01 12:59:53 UTC |
-| `fiestaboard_plugin_unifi_protect_webhook.message` | Formatted message (from template) | ALARM: MOTION AT FRONT DOOR |
-| `fiestaboard_plugin_unifi_protect_webhook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |
+| `unify_alarm_web_hook.alarm_name` | Alarm name from Protect | Motion at Front Door |
+| `unify_alarm_web_hook.trigger_key` | Trigger key (e.g. motion) | motion |
+| `unify_alarm_web_hook.device` | Device MAC / ID | 74ACB99F4E24 |
+| `unify_alarm_web_hook.source` | Condition source | motion |
+| `unify_alarm_web_hook.timestamp` | Alarm time (UTC) | 2024-08-01 12:59:53 UTC |
+| `unify_alarm_web_hook.message` | Formatted message (from template) | ALARM: MOTION AT FRONT DOOR |
+| `unify_alarm_web_hook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |
 
 ## Example Templates
 
@@ -26,8 +26,8 @@ When an alarm fires in UniFi Protect, Alarm Manager can POST (or GET) a webhook 
 
 ```
 {63}  ALARM
-{{fiestaboard_plugin_unifi_protect_webhook.alarm_name}}
-{{fiestaboard_plugin_unifi_protect_webhook.device}}
+{{unify_alarm_web_hook.alarm_name}}
+{{unify_alarm_web_hook.device}}
 ```
 
 ### Flagship (22×6)
@@ -35,10 +35,10 @@ When an alarm fires in UniFi Protect, Alarm Manager can POST (or GET) a webhook 
 ```
 {63}  UNIFI PROTECT ALARM
                       
-{{fiestaboard_plugin_unifi_protect_webhook.message}}
-Device: {{fiestaboard_plugin_unifi_protect_webhook.device}}
+{{unify_alarm_web_hook.message}}
+Device: {{unify_alarm_web_hook.device}}
                       
-{{fiestaboard_plugin_unifi_protect_webhook.timestamp}}
+{{unify_alarm_web_hook.timestamp}}
 ```
 
 ## Configuration
@@ -63,7 +63,7 @@ Device: {{fiestaboard_plugin_unifi_protect_webhook.device}}
 After enabling the plugin, FiestaBoard exposes a webhook endpoint of the form:
 
 ```
-POST /api/plugins/fiestaboard_plugin_unifi_protect_webhook/webhook
+POST /api/plugins/unify_alarm_web_hook/webhook
 ```
 
 (Exact path may vary by FiestaBoard version; check the Integrations page or API docs for the live URL, including any base path or token query parameter your deployment uses.)

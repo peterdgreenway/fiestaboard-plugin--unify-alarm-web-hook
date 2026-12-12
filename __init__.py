@@ -31,7 +31,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
 
     @property
     def plugin_id(self) -> str:
-        return "fiestaboard_plugin_unifi_protect_webhook"
+        return "unify_alarm_web_hook"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
