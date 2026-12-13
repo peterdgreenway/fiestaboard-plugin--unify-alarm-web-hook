@@ -202,10 +202,12 @@ class UnifiProtectWebhookPlugin(PluginBase):
             return text
         if limit <= 1:
             return "…"[:limit]
-        # Reserve the final character for an ellipsis; prefer a whole-word cut.
+        # Reserve the final character for an ellipsis. Use the longest
+        # complete-word prefix that fits; only split a word when no complete
+        # word can fit at all (for example, one unusually long first word).
         prefix = text[: limit - 1].rstrip()
         boundary = prefix.rfind(" ")
-        if boundary >= max(1, limit // 2):
+        if boundary > 0:
             prefix = prefix[:boundary].rstrip()
         return prefix + "…"
 
