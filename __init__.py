@@ -94,28 +94,30 @@ class UnifiProtectWebhookPlugin(PluginBase):
 
         # Build display message from user template
         template = (self.config or {}).get("message_template") or "ALARM: {name}"
-        message = (
+        rendered_message = (
             template.replace("{name}", alarm_name or "Protect Alarm")
             .replace("{key}", trigger_key or "")
             .replace("{device}", device or "")
             .replace("{source}", source or "")
-        )
-        # Fit the narrowest board (Note = 15 tiles). Flagship pages can still
-        # use longer multi-line layouts via template variables if desired.
-        max_w = 15
-        message = message.upper().strip()[:max_w]
+        ).upper().strip()
+
+        # Keep the live trigger message compatible with the 15-character Note
+        # display, while exposing a separate <=30-character template value.
+        message = rendered_message[:15]
+        short_message = self._abbreviate(rendered_message, 30)
 
         now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
         self._last = {
-            "alarm_name": (alarm_name or "")[:max_w],
-            "trigger_key": (trigger_key or "")[:max_w],
-            "device": (device or "")[:max_w],
-            "source": (source or "")[:max_w],
-            "timestamp": (ts or "")[:max_w],
+            "alarm_name": alarm_name or "",
+            "trigger_key": trigger_key or "",
+            "device": device or "",
+            "source": source or "",
+            "timestamp": ts or "",
             "date": event_date,
             "time": event_time,
             "message": message,
-            "last_received": now_iso[:max_w],
+            "short_message": short_message,
+            "last_received": now_iso,
         }
 
         duration = int((self.config or {}).get("default_duration_seconds") or 120)
@@ -148,6 +150,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
                         "timestamp": self._last["timestamp"],
                         "date": self._last["date"],
                         "time": self._last["time"],
+                        "short_message": self._last["short_message"],
                     },
                 )
             )
@@ -162,6 +165,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
                     event_date=event_date,
                     event_time=event_time,
                     message=message,
+                    short_message=short_message,
                 )
             except Exception:
                 logger.exception("UniFi Protect webhook: could not write failed alarm history")
@@ -177,6 +181,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
                 event_date=event_date,
                 event_time=event_time,
                 message=message,
+                short_message=short_message,
             )
         except Exception:
             # A history-file problem must never interrupt alarm notification.
@@ -185,6 +190,21 @@ class UnifiProtectWebhookPlugin(PluginBase):
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _abbreviate(value: str, limit: int = 30) -> str:
+        """Return an uppercase, word-aware abbreviation no longer than limit."""
+        text = " ".join(str(value or "").upper().split())
+        if len(text) <= limit:
+            return text
+        if limit <= 1:
+            return "…"[:limit]
+        # Reserve the final character for an ellipsis; prefer a whole-word cut.
+        prefix = text[: limit - 1].rstrip()
+        boundary = prefix.rfind(" ")
+        if boundary >= max(1, limit // 2):
+            prefix = prefix[:boundary].rstrip()
+        return prefix + "…"
 
     def _append_alarm_log(
         self,
@@ -196,6 +216,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
         event_date: str,
         event_time: str,
         message: str,
+        short_message: str,
     ) -> None:
         """Append an independent, persistent record of a submitted alarm."""
         now = datetime.now(UK_TIMEZONE)
@@ -218,6 +239,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "event_date": event_date,
             "event_time": event_time,
             "message": message,
+            "short_message": short_message,
         }
         line = f"{stamp} | {json.dumps(record, ensure_ascii=False)}\n"
         log_path = "/app/data/unify_alarm_web_hook_alarm_history.log"
