@@ -46,7 +46,7 @@ Device: {{unify_alarm_web_hook.device}}
 
 The date and time variables contain only their formatted values, with no `Date:` or `Time:` labels. They use UK local time (Europe/London), including daylight-saving changes. Each value is intended to be placed on its own Vestaboard row.
 
-`short_message` is a separate template value for layouts with more room than the live 15-character Note trigger. A leading `ALARM:` label is removed because the context already makes this an alarm; the remaining text is converted to uppercase, shortened at a word boundary where practical, and ends with an ellipsis when shortened. Its absolute maximum length is 30 characters. The existing `message` value and live trigger remain limited to 15 characters.
+`short_message` is a separate template value for layouts with more room than the live 15-character Note trigger. A leading `ALARM:` label is removed because the context already makes this an alarm; the remaining text is converted to uppercase, uses the longest complete-word summary that fits within 30 characters, making as much use of the available space as possible. It ends with an ellipsis when shortened; a word is split only when no complete word can fit. The existing `message` value and live trigger remain limited to 15 characters.
 
 ## Alarm history
 
