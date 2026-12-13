@@ -39,11 +39,11 @@ When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webho
                       
 {{unify_alarm_web_hook.message}}
 Device: {{unify_alarm_web_hook.device}}
-Date:  {{unify_alarm_web_hook.date}}
-Time: {{unify_alarm_web_hook.time}}
+{{unify_alarm_web_hook.date}}
+{{unify_alarm_web_hook.time}}
 ```
 
-The date and time variables use UK local time (Europe/London), including daylight-saving changes. The requested date label line is 16 characters wide; a 15-column Vestaboard Note cannot show the complete line on one row. A Flagship (22 columns) can. On a Note, use a one-space label (`Date: 13-Dec-26`, 15 characters) or arrange the date label and value across separate rows.
+The date and time variables contain only their formatted values, with no `Date:` or `Time:` labels. They use UK local time (Europe/London), including daylight-saving changes. Each value is intended to be placed on its own Vestaboard row.
 
 ## Alarm history
 
