@@ -9,6 +9,7 @@ immediately. Also exposes the most recent alarm as template variables.
 from __future__ import annotations
 
 import hmac
+import json
 import logging
 import secrets
 from datetime import datetime, timezone
@@ -46,6 +47,8 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "device": "",
             "source": "",
             "timestamp": "",
+            "date": "",
+            "time": "",
             "message": "",
             "last_received": "",
         }
@@ -84,7 +87,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
         """
         self._check_auth(headers)
 
-        alarm_name, trigger_key, device, source, ts = self._parse_payload(payload)
+        alarm_name, trigger_key, device, source, ts, event_date, event_time = self._parse_payload(payload)
 
         # Build display message from user template
         template = (self.config or {}).get("message_template") or "ALARM: {name}"
@@ -106,6 +109,8 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "device": (device or "")[:max_w],
             "source": (source or "")[:max_w],
             "timestamp": (ts or "")[:max_w],
+            "date": event_date,
+            "time": event_time,
             "message": message,
             "last_received": now_iso[:max_w],
         }
@@ -137,13 +142,67 @@ class UnifiProtectWebhookPlugin(PluginBase):
                     "device": self._last["device"],
                     "source": self._last["source"],
                     "timestamp": self._last["timestamp"],
+                    "date": self._last["date"],
+                    "time": self._last["time"],
                 },
             )
         )
+        try:
+            self._append_alarm_log(
+                outcome="SUBMITTED",
+                alarm_name=alarm_name,
+                trigger_key=trigger_key,
+                device=device,
+                source=source,
+                event_date=event_date,
+                event_time=event_time,
+                message=message,
+            )
+        except Exception:
+            # A history-file problem must never interrupt alarm notification.
+            logger.exception("UniFi Protect webhook: could not write alarm history")
 
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _append_alarm_log(
+        self,
+        outcome: str,
+        alarm_name: str,
+        trigger_key: str,
+        device: str,
+        source: str,
+        event_date: str,
+        event_time: str,
+        message: str,
+    ) -> None:
+        """Append an independent, persistent record of a submitted alarm."""
+        now = datetime.now().astimezone()
+        weekdays = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        months = (
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        )
+        stamp = (
+            f"{weekdays[now.weekday()]}, {now.day:02d}-"
+            f"{months[now.month - 1]}-{now.year:04d} at "
+            f"{now.hour:02d}:{now.minute:02d}.{now.second:02d}"
+        )
+        record = {
+            "outcome": outcome,
+            "alarm": alarm_name,
+            "trigger": trigger_key,
+            "device": device,
+            "source": source,
+            "event_date": event_date,
+            "event_time": event_time,
+            "message": message,
+        }
+        line = f"{stamp} | {json.dumps(record, ensure_ascii=False)}\\n"
+        log_path = "/app/data/unify_alarm_web_hook_alarm_history.log"
+        with open(log_path, "a", encoding="utf-8") as history:
+            history.write(line)
 
     def _check_auth(self, headers: Dict[str, str]) -> None:
         """Shared-secret check. Raises PermissionError → 403 when configured.
@@ -174,7 +233,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
             logger.warning("UniFi Protect webhook: invalid or missing secret token")
             raise PermissionError("Invalid webhook token")
 
-    def _parse_payload(self, payload: Any) -> tuple[str, str, str, str, str]:
+    def _parse_payload(self, payload: Any) -> tuple[str, str, str, str, str, str, str]:
         """
         Extract useful fields from UniFi Protect webhook body.
         Tolerates missing keys and both POST JSON and simple GET-style payloads.
@@ -212,16 +271,30 @@ class UnifiProtectWebhookPlugin(PluginBase):
         # Timestamp (ms epoch → readable)
         ts_raw = payload.get("timestamp")
         ts = ""
+        event_date = ""
+        event_time = ""
         if ts_raw is not None:
             try:
                 ms = int(ts_raw)
-                ts = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime(
-                    "%Y-%m-%d %H:%M:%S UTC"
+                event_utc = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc)
+                # Preserve the existing UTC timestamp field for compatibility.
+                ts = event_utc.strftime("%Y-%m-%d %H:%M:%S UTC")
+
+                # Vestaboard presentation uses the NAS's local timezone.
+                event_local = event_utc.astimezone()
+                month_names = (
+                    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
                 )
-            except (TypeError, ValueError, OSError):
+                event_date = (
+                    f"{event_local.day:02d}-{month_names[event_local.month - 1]}-"
+                    f"{event_local.year % 100:02d}"
+                )
+                event_time = f"{event_local.hour:02d}:{event_local.minute:02d}"
+            except (TypeError, ValueError, OSError, OverflowError):
                 ts = str(ts_raw)
 
-        return name, trigger_key, device, source, ts
+        return name, trigger_key, device, source, ts, event_date, event_time
 
     def validate_config(self, config: Dict[str, Any]) -> List[str]:
         errors: List[str] = []
