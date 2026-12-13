@@ -138,7 +138,7 @@ Each entry starts with a UK local-time timestamp formatted exactly as `Sun, 13-D
 
 The date and time template variables contain only their formatted values (`13-Dec-26` and `10:38`), without `Date:` or `Time:` labels. Place each value on its own Vestaboard row.
 
-## Network and security notes
+The five newest history records are also available in plugin data, newest first, through these read-only template variables:\n\n- `{{unify_alarm_web_hook.recent_event_1}}` — newest event\n- `{{unify_alarm_web_hook.recent_event_2}}` — second newest event\n- `{{unify_alarm_web_hook.recent_event_3}}` — third newest event\n- `{{unify_alarm_web_hook.recent_event_4}}` — fourth newest event\n- `{{unify_alarm_web_hook.recent_event_5}}` — fifth newest event\n\nEach value contains the log timestamp, outcome (`SUBMITTED` or `FAILED`), and alarm name. The values are read from the persistent daily log files when FiestaBoard requests plugin data, so they survive container restarts. Empty values are returned when fewer than five records exist. These are plugin data/template variables; they do not appear as a live list inside the generated plugin settings form.\n\n## Network and security notes
 
 - UniFi Protect (UniFi OS / NVR) must be able to reach FiestaBoard on the configured host and port.
 - Prefer a private LAN URL. If the endpoint is reachable from the internet, always configure a strong shared-secret token and restrict network access where possible.
