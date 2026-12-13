@@ -119,6 +119,13 @@ The plugin exposes two additional template variables for the time of the alarm, 
 
 The existing `timestamp` variable remains in its original UTC format for compatibility.
 
+The plugin also exposes two 15-character display-line variables:
+
+- `{{unify_alarm_web_hook.unify_alarm_line_1}}` — first line
+- `{{unify_alarm_web_hook.unify_alarm_line_2}}` — second line
+
+The lines prefer complete words. For example, `DAISY IN THE DRIVE` becomes `DAISY IN THE` on line 1 and `DRIVE` on line 2. If the text exceeds the two-line capacity, the second line is abbreviated with an ellipsis. Each variable is limited to 15 characters.
+
 The plugin also exposes `{{unify_alarm_web_hook.short_message}}`, an uppercase, word-aware abbreviation of the formatted alarm message. Any leading `ALARM:` label is removed because the context already makes the message an alarm. It uses the longest complete-word summary that fits within 30 characters, making as much use of the available space as possible. It ends with an ellipsis when shortened; a word is split only when no complete word can fit. It is **never longer than 30 characters**. The existing `{{unify_alarm_web_hook.message}}` and the immediate Vestaboard trigger remain limited to 15 characters for Note compatibility.
 
 The plugin also appends an independent alarm history to:
