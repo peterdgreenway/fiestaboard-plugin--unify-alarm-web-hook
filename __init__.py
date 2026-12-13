@@ -80,7 +80,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
         events: List[tuple[datetime, str]] = []
         root = Path("/app/data/Unify Webhook Alarm")
         if root.exists():
-            for log_path in root.glob("*/Logs/*, Unify Webhook Alarm History Log For Today.log"):
+            for log_path in root.glob("Logs/*/*, Unify Webhook Alarm History Log For Today.log"):
                 try:
                     with log_path.open("r", encoding="utf-8") as history:
                         for line in history:
@@ -341,8 +341,8 @@ class UnifiProtectWebhookPlugin(PluginBase):
         log_directory = (
             Path("/app/data")
             / "Unify Webhook Alarm"
-            / f"{now.year:04d}"
             / "Logs"
+            / f"{now.year:04d}"
         )
         log_directory.mkdir(parents=True, exist_ok=True)
         log_filename = (
