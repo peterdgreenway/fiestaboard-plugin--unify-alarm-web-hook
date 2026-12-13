@@ -12,6 +12,7 @@ import hmac
 import json
 import logging
 import secrets
+from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
@@ -300,8 +301,19 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "short_message": short_message,
         }
         line = f"{stamp} | {json.dumps(record, ensure_ascii=False)}\n"
-        log_path = "/app/data/unify_alarm_web_hook_alarm_history.log"
-        with open(log_path, "a", encoding="utf-8") as history:
+        log_directory = (
+            Path("/app/data")
+            / "Unify Webhook Alarm"
+            / f"{now.year:04d}"
+            / "Logs"
+        )
+        log_directory.mkdir(parents=True, exist_ok=True)
+        log_filename = (
+            f"{now.year:04d}-{months[now.month - 1]}-{now.day:02d}, "
+            "Unify Webhook Alarm History Log For Today.log"
+        )
+        log_path = log_directory / log_filename
+        with log_path.open("a", encoding="utf-8") as history:
             history.write(line)
 
     def _check_auth(self, headers: Dict[str, str]) -> None:
