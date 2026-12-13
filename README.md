@@ -16,7 +16,9 @@ When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webho
 | `unify_alarm_web_hook.trigger_key` | Trigger key (e.g. motion) | motion |
 | `unify_alarm_web_hook.device` | Device MAC / ID | 74ACB99F4E24 |
 | `unify_alarm_web_hook.source` | Condition source | motion |
-| `unify_alarm_web_hook.timestamp` | Alarm time (UTC) | 2024-08-01 12:59:53 UTC |
+| `unify_alarm_web_hook.timestamp` | Alarm time (UTC; retained for compatibility) | 2024-08-01 12:59:53 UTC |
+| `unify_alarm_web_hook.date` | Alarm date in the NAS local timezone | 13-Dec-26 |
+| `unify_alarm_web_hook.time` | Alarm time in the NAS local timezone, 24-hour clock | 10:38 |
 | `unify_alarm_web_hook.message` | Formatted message (from template) | ALARM: MOTION AT FRONT DOOR |
 | `unify_alarm_web_hook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |
 
@@ -38,8 +40,27 @@ When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webho
 {{unify_alarm_web_hook.message}}
 Device: {{unify_alarm_web_hook.device}}
                       
-{{unify_alarm_web_hook.timestamp}}
+Date:  {{unify_alarm_web_hook.date}}
+Time: {{unify_alarm_web_hook.time}}
 ```
+
+The date and time variables use the NAS local timezone. The requested date label line is 16 characters wide; a 15-column Vestaboard Note cannot show the complete line on one row. A Flagship (22 columns) can. On a Note, use a one-space label (`Date: 13-Dec-26`, 15 characters) or arrange the date label and value across separate rows.
+
+## Alarm history
+
+Every trigger submission is recorded independently in:
+
+```
+/app/data/unify_alarm_web_hook_alarm_history.log
+```
+
+Each entry begins with a local-time timestamp in this format:
+
+```
+Sun, 13-Dec-2026 at 10:29.08
+```
+
+The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
 
 ## Configuration
 
