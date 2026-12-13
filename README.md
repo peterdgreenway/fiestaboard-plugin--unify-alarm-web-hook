@@ -57,7 +57,7 @@ The two line variables `{{unify_alarm_web_hook.unify_alarm_line_1}}` and `{{unif
 Every trigger submission is recorded independently in:
 
 ```
-/app/data/Unify Webhook Alarm/YYYY/Logs/YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log
+/app/data/Unify Webhook Alarm/Logs/YYYY/YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log
 ```
 
 Each entry begins with a local-time timestamp in this format:
@@ -66,7 +66,7 @@ Each entry begins with a local-time timestamp in this format:
 Sun, 13-Dec-2026 at 10:29.08
 ```
 
-The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The year folder and `Logs` folder are created automatically when needed. A new file is used each UK-local calendar day; for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log` is stored in `/app/data/Unify Webhook Alarm/2026/Logs/`. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
+The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The `Logs` and year folders are created automatically when needed. A new file is used each UK-local calendar day; for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log` is stored in `/app/data/Unify Webhook Alarm/Logs/2026/`. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
 
 The five recent-event values are read from the daily history files on disk whenever FiestaBoard requests plugin data. They are available newest first as `{{unify_alarm_web_hook.recent_event_1}}`, `{{unify_alarm_web_hook.recent_event_2}}`, `{{unify_alarm_web_hook.recent_event_3}}`, `{{unify_alarm_web_hook.recent_event_4}}`, and `{{unify_alarm_web_hook.recent_event_5}}`; unused entries are empty. They are read-only data values, not controls in the plugin settings form.\n\n## Configuration
 
