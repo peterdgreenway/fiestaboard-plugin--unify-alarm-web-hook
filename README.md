@@ -57,7 +57,7 @@ The two line variables `{{unify_alarm_web_hook.unify_alarm_line_1}}` and `{{unif
 Every trigger submission is recorded independently in:
 
 ```
-/app/data/unify_alarm_web_hook_alarm_history.log
+/app/data/Unify Webhook Alarm/YYYY/Logs/YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log
 ```
 
 Each entry begins with a local-time timestamp in this format:
@@ -66,7 +66,7 @@ Each entry begins with a local-time timestamp in this format:
 Sun, 13-Dec-2026 at 10:29.08
 ```
 
-The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
+The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The year folder and `Logs` folder are created automatically when needed. A new file is used each UK-local calendar day; for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log` is stored in `/app/data/Unify Webhook Alarm/2026/Logs/`. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
 
 ## Configuration
 
