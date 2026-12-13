@@ -80,7 +80,10 @@ class UnifiProtectWebhookPlugin(PluginBase):
         events: List[tuple[datetime, str]] = []
         root = Path("/app/data/Unify Webhook Alarm")
         if root.exists():
-            for log_path in root.glob("Logs/*/*, Unify Webhook Alarm History Log For Today.log"):
+            log_files = list(root.glob("Logs/*/*, Unify Webhook Alarm History Log For Today.log"))
+            # Also read logs written by the earlier YYYY/Logs layout.
+            log_files.extend(root.glob("*/Logs/*, Unify Webhook Alarm History Log For Today.log"))
+            for log_path in log_files:
                 try:
                     with log_path.open("r", encoding="utf-8") as history:
                         for line in history:
