@@ -1,7 +1,7 @@
 {
   "id": "unify_alarm_web_hook",
   "name": "UniFi Protect Webhook",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "description": "Receive UniFi Protect Alarm Manager webhooks and display the alarm message on your Vestaboard. Supports a shared-secret token for authentication.",
   "author": "Community",
   "icon": "shield-alert",
