@@ -129,24 +129,41 @@ class UnifiProtectWebhookPlugin(PluginBase):
             trigger_id,
         )
 
-        self.fire_trigger(
-            TriggerResult(
-                triggered=True,
-                trigger_id=trigger_id,
-                message=message,
-                priority=priority,
-                duration_seconds=duration,
-                data={
-                    "alarm_name": self._last["alarm_name"],
-                    "trigger_key": self._last["trigger_key"],
-                    "device": self._last["device"],
-                    "source": self._last["source"],
-                    "timestamp": self._last["timestamp"],
-                    "date": self._last["date"],
-                    "time": self._last["time"],
-                },
+        try:
+            self.fire_trigger(
+                TriggerResult(
+                    triggered=True,
+                    trigger_id=trigger_id,
+                    message=message,
+                    priority=priority,
+                    duration_seconds=duration,
+                    data={
+                        "alarm_name": self._last["alarm_name"],
+                        "trigger_key": self._last["trigger_key"],
+                        "device": self._last["device"],
+                        "source": self._last["source"],
+                        "timestamp": self._last["timestamp"],
+                        "date": self._last["date"],
+                        "time": self._last["time"],
+                    },
+                )
             )
-        )
+        except Exception as exc:
+            try:
+                self._append_alarm_log(
+                    outcome=f"FAILED: {type(exc).__name__}: {exc}",
+                    alarm_name=alarm_name,
+                    trigger_key=trigger_key,
+                    device=device,
+                    source=source,
+                    event_date=event_date,
+                    event_time=event_time,
+                    message=message,
+                )
+            except Exception:
+                logger.exception("UniFi Protect webhook: could not write failed alarm history")
+            raise
+
         try:
             self._append_alarm_log(
                 outcome="SUBMITTED",
@@ -199,7 +216,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "event_time": event_time,
             "message": message,
         }
-        line = f"{stamp} | {json.dumps(record, ensure_ascii=False)}\\n"
+        line = f"{stamp} | {json.dumps(record, ensure_ascii=False)}\n"
         log_path = "/app/data/unify_alarm_web_hook_alarm_history.log"
         with open(log_path, "a", encoding="utf-8") as history:
             history.write(line)
