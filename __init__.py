@@ -55,6 +55,11 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "time": "",
             "message": "",
             "short_message": "",
+            "recent_event_1": "",
+            "recent_event_2": "",
+            "recent_event_3": "",
+            "recent_event_4": "",
+            "recent_event_5": "",
             "unify_alarm_line_1": "",
             "unify_alarm_line_2": "",
             "last_received": "",
@@ -65,8 +70,40 @@ class UnifiProtectWebhookPlugin(PluginBase):
     # ------------------------------------------------------------------
 
     def fetch_data(self) -> PluginResult:
-        """Return the last received alarm (if any) as template variables."""
-        return PluginResult(available=True, data=dict(self._last))
+        """Return the latest alarm and five newest persistent history entries."""
+        data = dict(self._last)
+        data.update(self._read_recent_events())
+        return PluginResult(available=True, data=data)
+
+    def _read_recent_events(self, limit: int = 5) -> Dict[str, str]:
+        """Read the newest entries across all daily history files."""
+        events: List[tuple[datetime, str]] = []
+        root = Path("/app/data/Unify Webhook Alarm")
+        if root.exists():
+            for log_path in root.glob("*/Logs/*, Unify Webhook Alarm History Log For Today.log"):
+                try:
+                    with log_path.open("r", encoding="utf-8") as history:
+                        for line in history:
+                            stamp, separator, payload_text = line.rstrip("\\n").partition(" | ")
+                            if not separator:
+                                continue
+                            try:
+                                recorded_at = datetime.strptime(stamp, "%a, %d-%b-%Y at %H:%M.%S")
+                                record = json.loads(payload_text)
+                                outcome = str(record.get("outcome") or "UNKNOWN")
+                                alarm = str(record.get("alarm") or record.get("short_message") or "Protect Alarm")
+                                summary = f"{stamp} | {outcome} | {alarm}"
+                                events.append((recorded_at, summary))
+                            except (ValueError, TypeError, json.JSONDecodeError):
+                                continue
+                except OSError:
+                    logger.exception("UniFi Protect webhook: could not read history file %s", log_path)
+
+        events.sort(key=lambda item: item[0], reverse=True)
+        result = {f"recent_event_{index}": "" for index in range(1, limit + 1)}
+        for index, (_, summary) in enumerate(events[:limit], start=1):
+            result[f"recent_event_{index}"] = summary
+        return result
 
     # ------------------------------------------------------------------
     # Webhook entry point
