@@ -259,7 +259,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
             payload = {}
         if not isinstance(payload, dict):
             # Some gateways send the body as a string
-            return str(payload)[:40], "", "", "", ""
+            return str(payload)[:40], "", "", "", "", "", ""
 
         alarm = payload.get("alarm") or {}
         if not isinstance(alarm, dict):
