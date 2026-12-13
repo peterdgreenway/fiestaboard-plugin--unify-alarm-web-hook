@@ -104,7 +104,10 @@ class UnifiProtectWebhookPlugin(PluginBase):
         # Keep the live trigger message compatible with the 15-character Note
         # display, while exposing a separate <=30-character template value.
         message = rendered_message[:15]
-        short_message = self._abbreviate(rendered_message, 30)
+        # The short form is already understood to be an alarm in context.
+        # Remove only a leading ALARM: label; preserve the rest of the message.
+        short_source = rendered_message.removeprefix("ALARM:").lstrip()
+        short_message = self._abbreviate(short_source, 30)
 
         now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
         self._last = {
