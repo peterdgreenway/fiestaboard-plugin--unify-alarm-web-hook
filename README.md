@@ -23,7 +23,7 @@ When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webho
 | `unify_alarm_web_hook.short_message` | Uppercase, word-aware abbreviation of the formatted message; never more than 30 characters | MOTION AT FRONT DOOR… |
 | `unify_alarm_web_hook.unify_alarm_line_1` | First Vestaboard display line; maximum 15 characters | DAISY IN THE |
 | `unify_alarm_web_hook.unify_alarm_line_2` | Second Vestaboard display line; maximum 15 characters | DRIVE |
-| `unify_alarm_web_hook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |
+| `unify_alarm_web_hook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |\n| `unify_alarm_web_hook.recent_event_1` … `recent_event_5` | Five newest persistent history entries, newest first; each includes timestamp, outcome and alarm name | `Sun, 13-Dec-2026 at 10:29.08 | SUBMITTED | DAISY IN THE DRIVE` |
 
 ## Example Templates
 
@@ -68,7 +68,7 @@ Sun, 13-Dec-2026 at 10:29.08
 
 The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The year folder and `Logs` folder are created automatically when needed. A new file is used each UK-local calendar day; for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log` is stored in `/app/data/Unify Webhook Alarm/2026/Logs/`. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
 
-## Configuration
+The five recent-event values are read from the daily history files on disk whenever FiestaBoard requests plugin data. They are available as `{{unify_alarm_web_hook.recent_event_1}}` through `{{unify_alarm_web_hook.recent_event_5}}`; unused entries are empty. They are read-only data values, not controls in the plugin settings form.\n\n## Configuration
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
