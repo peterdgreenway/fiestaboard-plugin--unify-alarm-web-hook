@@ -14,6 +14,9 @@ import logging
 import secrets
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
+
+UK_TIMEZONE = ZoneInfo("Europe/London")
 
 from src.plugins.base import PluginBase, PluginResult, TriggerResult
 from src.triggers import TriggerPriority
@@ -195,7 +198,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
         message: str,
     ) -> None:
         """Append an independent, persistent record of a submitted alarm."""
-        now = datetime.now().astimezone()
+        now = datetime.now(UK_TIMEZONE)
         weekdays = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
         months = (
             "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -298,7 +301,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
                 ts = event_utc.strftime("%Y-%m-%d %H:%M:%S UTC")
 
                 # Vestaboard presentation uses the NAS's local timezone.
-                event_local = event_utc.astimezone()
+                event_local = event_utc.astimezone(UK_TIMEZONE)
                 month_names = (
                     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
