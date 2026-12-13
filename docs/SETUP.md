@@ -131,10 +131,10 @@ The plugin also exposes `{{unify_alarm_web_hook.short_message}}`, an uppercase, 
 The plugin also appends an independent alarm history to:
 
 ```
-/app/data/Unify Webhook Alarm/YYYY/Logs/YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log
+/app/data/Unify Webhook Alarm/Logs/YYYY/YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log
 ```
 
-Each entry starts with a UK local-time timestamp formatted exactly as `Sun, 13-Dec-2026 at 10:29.08`, followed by the alarm name, trigger, device, source, event date/time, message, and trigger-submission outcome. The year and `Logs` folders are created automatically when needed. A separate file is opened for each UK-local calendar day, using the filename format `YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log` (for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log`). The file is stored in FiestaBoard's persistent data mount, so it survives container restarts.
+Each entry starts with a UK local-time timestamp formatted exactly as `Sun, 13-Dec-2026 at 10:29.08`, followed by the alarm name, trigger, device, source, event date/time, message, and trigger-submission outcome. The `Logs` and year folders are created automatically when needed. A separate file is opened for each UK-local calendar day, using the filename format `YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log` (for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log`). The file is stored in FiestaBoard's persistent data mount, so it survives container restarts.
 
 The date and time template variables contain only their formatted values (`13-Dec-26` and `10:38`), without `Date:` or `Time:` labels. Place each value on its own Vestaboard row.
 
