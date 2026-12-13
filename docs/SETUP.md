@@ -110,6 +110,25 @@ Interpret the response:
 
 A FiestaBoard global authentication response such as **HTTP 401 Not authenticated** is different from the plugin's own token rejection. It means the request was stopped by FiestaBoard's session-authentication layer before the plugin handled it.
 
+## Alarm date/time and independent history
+
+The plugin exposes two additional template variables for the time of the alarm, converted from UniFi's event timestamp into the NAS local timezone:
+
+- `{{unify_alarm_web_hook.date}}` — `DD-MMM-YY`, for example `13-Dec-26`
+- `{{unify_alarm_web_hook.time}}` — 24-hour `HH:MM`, for example `10:38`
+
+The existing `timestamp` variable remains in its original UTC format for compatibility.
+
+The plugin also appends an independent alarm history to:
+
+```
+/app/data/unify_alarm_web_hook_alarm_history.log
+```
+
+Each entry starts with a local-time timestamp formatted exactly as `Sun, 13-Dec-2026 at 10:29.08`, followed by the alarm name, trigger, device, source, event date/time, message, and trigger-submission outcome. The file is stored in FiestaBoard's persistent data mount, so it survives container restarts.
+
+**Vestaboard Note layout limitation:** the requested line `Date:  13-Dec-26` is 16 characters wide. A 15-column Note cannot display it on one row. A Flagship can display it as written; on a Note, use `Date: 13-Dec-26` (one space) or split the label and value across rows.
+
 ## Network and security notes
 
 - UniFi Protect (UniFi OS / NVR) must be able to reach FiestaBoard on the configured host and port.
