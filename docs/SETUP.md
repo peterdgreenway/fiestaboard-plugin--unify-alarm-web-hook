@@ -127,7 +127,7 @@ The plugin also appends an independent alarm history to:
 
 Each entry starts with a UK local-time timestamp formatted exactly as `Sun, 13-Dec-2026 at 10:29.08`, followed by the alarm name, trigger, device, source, event date/time, message, and trigger-submission outcome. The file is stored in FiestaBoard's persistent data mount, so it survives container restarts.
 
-**Vestaboard Note layout limitation:** the requested line `Date:  13-Dec-26` is 16 characters wide. A 15-column Note cannot display it on one row. A Flagship can display it as written; on a Note, use `Date: 13-Dec-26` (one space) or split the label and value across rows.
+The date and time template variables contain only their formatted values (`13-Dec-26` and `10:38`), without `Date:` or `Time:` labels. Place each value on its own Vestaboard row.
 
 ## Network and security notes
 
