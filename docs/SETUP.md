@@ -119,6 +119,8 @@ The plugin exposes two additional template variables for the time of the alarm, 
 
 The existing `timestamp` variable remains in its original UTC format for compatibility.
 
+The plugin also exposes `{{unify_alarm_web_hook.short_message}}`, an uppercase, word-aware abbreviation of the fully formatted alarm message. It is shortened at a word boundary where practical and ends with an ellipsis when shortened. It is **never longer than 30 characters**. The existing `{{unify_alarm_web_hook.message}}` and the immediate Vestaboard trigger remain limited to 15 characters for Note compatibility.
+
 The plugin also appends an independent alarm history to:
 
 ```
