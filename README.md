@@ -21,6 +21,8 @@ When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webho
 | `unify_alarm_web_hook.time` | Alarm time in the NAS local timezone, 24-hour clock | 10:38 |
 | `unify_alarm_web_hook.message` | Formatted message (from template) | ALARM: MOTION AT FRONT DOOR |
 | `unify_alarm_web_hook.short_message` | Uppercase, word-aware abbreviation of the formatted message; never more than 30 characters | MOTION AT FRONT DOOR… |
+| `unify_alarm_web_hook.unify_alarm_line_1` | First Vestaboard display line; maximum 15 characters | DAISY IN THE |
+| `unify_alarm_web_hook.unify_alarm_line_2` | Second Vestaboard display line; maximum 15 characters | DRIVE |
 | `unify_alarm_web_hook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |
 
 ## Example Templates
@@ -45,6 +47,8 @@ Device: {{unify_alarm_web_hook.device}}
 ```
 
 The date and time variables contain only their formatted values, with no `Date:` or `Time:` labels. They use UK local time (Europe/London), including daylight-saving changes. Each value is intended to be placed on its own Vestaboard row.
+
+The two line variables `{{unify_alarm_web_hook.unify_alarm_line_1}}` and `{{unify_alarm_web_hook.unify_alarm_line_2}}` split the alarm text into two separate rows, each no longer than 15 characters. For example, `DAISY IN THE DRIVE` becomes `DAISY IN THE` / `DRIVE`. The split prefers complete words; if the remaining text cannot fit, it is abbreviated with an ellipsis.
 
 `short_message` is a separate template value for layouts with more room than the live 15-character Note trigger. A leading `ALARM:` label is removed because the context already makes this an alarm; the remaining text is converted to uppercase, uses the longest complete-word summary that fits within 30 characters, making as much use of the available space as possible. It ends with an ellipsis when shortened; a word is split only when no complete word can fit. The existing `message` value and live trigger remain limited to 15 characters.
 
