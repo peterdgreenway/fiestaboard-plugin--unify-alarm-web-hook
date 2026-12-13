@@ -247,12 +247,14 @@ class UnifiProtectWebhookPlugin(PluginBase):
 
         if words:
             # More text remains after the two lines. Mark the second line as
-            # abbreviated while keeping it within the requested width.
-            second = lines[1].rstrip()
-            while second and len(second) > limit - 1:
-                second = second[:-1].rstrip()
-            if second:
-                lines[1] = second + "…"
+            # abbreviated, dropping whole trailing words before splitting one.
+            second_words = lines[1].split()
+            while second_words and len(" ".join(second_words)) > limit - 1:
+                second_words.pop()
+            if second_words:
+                lines[1] = " ".join(second_words) + "…"
+            elif lines[1]:
+                lines[1] = lines[1][: max(1, limit - 1)] + "…"
             else:
                 word = words.pop(0)
                 lines[1] = word[: max(1, limit - 1)] + "…"
