@@ -108,6 +108,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
         # Remove only a leading ALARM: label; preserve the rest of the message.
         short_source = rendered_message.removeprefix("ALARM:").lstrip()
         short_message = self._abbreviate(short_source, 30)
+        line_1, line_2 = self._split_two_lines(short_source, 15)
 
         now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
         self._last = {
@@ -120,6 +121,8 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "time": event_time,
             "message": message,
             "short_message": short_message,
+            "unify_alarm_line_1": line_1,
+            "unify_alarm_line_2": line_2,
             "last_received": now_iso,
         }
 
@@ -154,6 +157,8 @@ class UnifiProtectWebhookPlugin(PluginBase):
                         "date": self._last["date"],
                         "time": self._last["time"],
                         "short_message": self._last["short_message"],
+                        "unify_alarm_line_1": self._last["unify_alarm_line_1"],
+                        "unify_alarm_line_2": self._last["unify_alarm_line_2"],
                     },
                 )
             )
@@ -210,6 +215,49 @@ class UnifiProtectWebhookPlugin(PluginBase):
         if boundary > 0:
             prefix = prefix[:boundary].rstrip()
         return prefix + "…"
+
+    @staticmethod
+    def _split_two_lines(value: str, limit: int = 15) -> tuple[str, str]:
+        """Split text over two fixed-width lines, preferring complete words."""
+        words = " ".join(str(value or "").upper().split()).split()
+        lines = []
+
+        for line_number in range(2):
+            line_words = []
+            remaining = limit
+            while words:
+                word = words[0]
+                separator = 1 if line_words else 0
+                available = remaining - separator
+                if len(word) <= available:
+                    line_words.append(words.pop(0))
+                    remaining -= len(word) + separator
+                    continue
+
+                if not line_words:
+                    # A single overlong word cannot fit intact: abbreviate it.
+                    words.pop(0)
+                    if len(word) > limit:
+                        line_words.append(word[: max(1, limit - 1)] + "…")
+                    else:
+                        line_words.append(word)
+                break
+
+            lines.append(" ".join(line_words))
+
+        if words:
+            # More text remains after the two lines. Mark the second line as
+            # abbreviated while keeping it within the requested width.
+            second = lines[1].rstrip()
+            while second and len(second) > limit - 1:
+                second = second[:-1].rstrip()
+            if second:
+                lines[1] = second + "…"
+            else:
+                word = words.pop(0)
+                lines[1] = word[: max(1, limit - 1)] + "…"
+
+        return lines[0], lines[1]
 
     def _append_alarm_log(
         self,
