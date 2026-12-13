@@ -20,7 +20,7 @@ When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webho
 | `unify_alarm_web_hook.date` | Alarm date in the NAS local timezone | 13-Dec-26 |
 | `unify_alarm_web_hook.time` | Alarm time in the NAS local timezone, 24-hour clock | 10:38 |
 | `unify_alarm_web_hook.message` | Formatted message (from template) | ALARM: MOTION AT FRONT DOOR |
-| `unify_alarm_web_hook.short_message` | Uppercase, word-aware abbreviation of the formatted message; never more than 30 characters | ALARM: MOTION AT FRONT… |
+| `unify_alarm_web_hook.short_message` | Uppercase, word-aware abbreviation of the formatted message; never more than 30 characters | MOTION AT FRONT DOOR… |
 | `unify_alarm_web_hook.last_received` | When FiestaBoard received it | 2024-08-01 12:59:54 UTC |
 
 ## Example Templates
@@ -46,7 +46,7 @@ Device: {{unify_alarm_web_hook.device}}
 
 The date and time variables contain only their formatted values, with no `Date:` or `Time:` labels. They use UK local time (Europe/London), including daylight-saving changes. Each value is intended to be placed on its own Vestaboard row.
 
-`short_message` is a separate template value for layouts with more room than the live 15-character Note trigger. It is generated from the fully rendered message, converted to uppercase, shortened at a word boundary where practical, and ends with an ellipsis when shortened. Its absolute maximum length is 30 characters. The existing `message` value and live trigger remain limited to 15 characters.
+`short_message` is a separate template value for layouts with more room than the live 15-character Note trigger. A leading `ALARM:` label is removed because the context already makes this an alarm; the remaining text is converted to uppercase, shortened at a word boundary where practical, and ends with an ellipsis when shortened. Its absolute maximum length is 30 characters. The existing `message` value and live trigger remain limited to 15 characters.
 
 ## Alarm history
 
