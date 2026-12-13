@@ -84,7 +84,7 @@ class UnifiProtectWebhookPlugin(PluginBase):
                 try:
                     with log_path.open("r", encoding="utf-8") as history:
                         for line in history:
-                            stamp, separator, payload_text = line.rstrip("\\n").partition(" | ")
+                            stamp, separator, payload_text = line.rstrip("\n").partition(" | ")
                             if not separator:
                                 continue
                             try:
