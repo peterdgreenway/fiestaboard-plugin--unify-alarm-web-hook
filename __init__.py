@@ -53,6 +53,9 @@ class UnifiProtectWebhookPlugin(PluginBase):
             "date": "",
             "time": "",
             "message": "",
+            "short_message": "",
+            "unify_alarm_line_1": "",
+            "unify_alarm_line_2": "",
             "last_received": "",
         }
 
