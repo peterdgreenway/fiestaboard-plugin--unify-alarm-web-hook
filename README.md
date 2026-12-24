@@ -4,6 +4,8 @@ Receive UniFi Protect Alarm Manager webhooks and display the alarm on your Vesta
 
 **→ [Setup Guide](./docs/SETUP.md)**
 
+**→ [FiestaBoard core authentication compatibility fix](./docs/FIESTABOARD_CORE_AUTH_FIX.md)**
+
 ## Overview
 
 When an alarm fires in UniFi Protect, Alarm Manager sends an HTTP **POST** webhook to FiestaBoard. The plugin parses the Protect payload, stores the latest alarm as template variables, and fires a high-priority trigger so the board can show the alarm without waiting for the next polling cycle.
