@@ -73,17 +73,43 @@ class UnifiProtectWebhookPlugin(PluginBase):
         """Return the latest alarm and five newest persistent history entries."""
         data = dict(self._last)
         data.update(self._read_recent_events())
+        metadata = self._plugin_metadata()
+        data["plugin_version"] = metadata["version"]
+        data["plugin_release_date"] = metadata["release_date"]
         return PluginResult(available=True, data=data)
+
+    @staticmethod
+    def _plugin_metadata() -> Dict[str, str]:
+        """Read the installed plugin version and release date from its manifest."""
+        manifest_path = Path(__file__).with_name("manifest.json")
+        try:
+            with manifest_path.open("r", encoding="utf-8") as manifest_file:
+                manifest = json.load(manifest_file)
+            return {
+                "version": str(manifest.get("version") or "unknown"),
+                "release_date": str(manifest.get("release_date") or "unknown"),
+            }
+        except (OSError, json.JSONDecodeError, TypeError):
+            logger.exception("UniFi Protect webhook: could not read plugin manifest metadata")
+            return {"version": "unknown", "release_date": "unknown"}
 
     def _read_recent_events(self, limit: int = 5) -> Dict[str, str]:
         """Read the newest entries across all daily history files."""
         events: List[tuple[datetime, str]] = []
-        root = Path("/app/data/Unify Webhook Alarm")
-        if root.exists():
-            log_files = list(root.glob("Logs/*/*, Unify Webhook Alarm History Log For Today.log"))
-            # Also read logs written by the earlier YYYY/Logs layout.
-            log_files.extend(root.glob("*/Logs/*, Unify Webhook Alarm History Log For Today.log"))
-            for log_path in log_files:
+        roots = (
+            Path("/application_logs/Unify Webhook Alarms/Logs"),
+            # Legacy location retained for reading old history; new entries
+            # are written only to Application Logs.
+            Path("/app/data/Unify Webhook Alarm/Logs"),
+            Path("/app/data/Unify Webhook Alarm"),
+        )
+        log_files = []
+        for root in roots:
+            if root.exists():
+                log_files.extend(root.glob("*/*/*, Unify Webhook Alarm History Log For *.log"))
+                log_files.extend(root.glob("*/*, Unify Webhook Alarm History Log For *.log"))
+        # De-duplicate paths when a legacy glob overlaps.
+        for log_path in dict.fromkeys(log_files):
                 try:
                     with log_path.open("r", encoding="utf-8") as history:
                         for line in history:
@@ -329,7 +355,9 @@ class UnifiProtectWebhookPlugin(PluginBase):
             f"{months[now.month - 1]}-{now.year:04d} at "
             f"{now.hour:02d}:{now.minute:02d}.{now.second:02d}"
         )
+        metadata = self._plugin_metadata()
         record = {
+            "plugin_version": metadata["version"],
             "outcome": outcome,
             "alarm": alarm_name,
             "trigger": trigger_key,
@@ -342,15 +370,16 @@ class UnifiProtectWebhookPlugin(PluginBase):
         }
         line = f"{stamp} | {json.dumps(record, ensure_ascii=False)}\n"
         log_directory = (
-            Path("/app/data")
-            / "Unify Webhook Alarm"
+            Path("/application_logs")
+            / "Unify Webhook Alarms"
             / "Logs"
             / f"{now.year:04d}"
+            / now.strftime("%B")
         )
         log_directory.mkdir(parents=True, exist_ok=True)
         log_filename = (
             f"{now.year:04d}-{months[now.month - 1]}-{now.day:02d}, "
-            "Unify Webhook Alarm History Log For Today.log"
+            f"Unify Webhook Alarm History Log For {weekdays[now.weekday()]}day.log"
         )
         log_path = log_directory / log_filename
         with log_path.open("a", encoding="utf-8") as history:
