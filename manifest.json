@@ -1,8 +1,8 @@
 {
   "id": "unify_alarm_web_hook",
   "name": "UniFi Protect Webhook",
-  "version": "1.1.7",
-  "description": "Receive UniFi Protect Alarm Manager webhooks and display the alarm message on your Vestaboard. Supports a shared-secret token for authentication.",
+  "version": "1.1.8",
+  "description": "Receive UniFi Protect Alarm Manager webhooks, display alarm messages on your Vestaboard, and maintain persistent alarm history in Application Logs.",
   "author": "Community",
   "icon": "shield-alert",
   "category": "home",
@@ -64,7 +64,9 @@
       "recent_event_2",
       "recent_event_3",
       "recent_event_4",
-      "recent_event_5"
+      "recent_event_5",
+      "plugin_version",
+      "plugin_release_date"
     ]
   },
   "max_lengths": {
@@ -84,7 +86,9 @@
     "recent_event_2": 240,
     "recent_event_3": 240,
     "recent_event_4": 240,
-    "recent_event_5": 240
+    "recent_event_5": 240,
+    "plugin_version": 12,
+    "plugin_release_date": 20
   },
   "teaser": "{63}PROTECT ALARM",
   "previews": [
@@ -107,5 +111,6 @@
         "     14:32:05       "
       ]
     }
-  ]
+  ],
+  "release_date": "Fri, 25-Dec-2026"
 }
