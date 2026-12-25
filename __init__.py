@@ -110,23 +110,23 @@ class UnifiProtectWebhookPlugin(PluginBase):
                 log_files.extend(root.glob("*/*, Unify Webhook Alarm History Log For *.log"))
         # De-duplicate paths when a legacy glob overlaps.
         for log_path in dict.fromkeys(log_files):
-                try:
-                    with log_path.open("r", encoding="utf-8") as history:
-                        for line in history:
-                            stamp, separator, payload_text = line.rstrip("\n").partition(" | ")
-                            if not separator:
-                                continue
-                            try:
-                                recorded_at = datetime.strptime(stamp, "%a, %d-%b-%Y at %H:%M.%S")
-                                record = json.loads(payload_text)
-                                outcome = str(record.get("outcome") or "UNKNOWN")
-                                alarm = str(record.get("alarm") or record.get("short_message") or "Protect Alarm")
-                                summary = f"{stamp} | {outcome} | {alarm}"
-                                events.append((recorded_at, summary))
-                            except (ValueError, TypeError, json.JSONDecodeError):
-                                continue
-                except OSError:
-                    logger.exception("UniFi Protect webhook: could not read history file %s", log_path)
+            try:
+                with log_path.open("r", encoding="utf-8") as history:
+                    for line in history:
+                        stamp, separator, payload_text = line.rstrip("\n").partition(" | ")
+                        if not separator:
+                            continue
+                        try:
+                            recorded_at = datetime.strptime(stamp, "%a, %d-%b-%Y at %H:%M.%S")
+                            record = json.loads(payload_text)
+                            outcome = str(record.get("outcome") or "UNKNOWN")
+                            alarm = str(record.get("alarm") or record.get("short_message") or "Protect Alarm")
+                            summary = f"{stamp} | {outcome} | {alarm}"
+                            events.append((recorded_at, summary))
+                        except (ValueError, TypeError, json.JSONDecodeError):
+                            continue
+            except OSError:
+                logger.exception("UniFi Protect webhook: could not read history file %s", log_path)
 
         events.sort(key=lambda item: item[0], reverse=True)
         result = {f"recent_event_{index}": "" for index in range(1, limit + 1)}
