@@ -56,11 +56,19 @@ The two line variables `{{unify_alarm_web_hook.unify_alarm_line_1}}` and `{{unif
 
 ## Alarm history
 
-Every trigger submission is recorded independently in:
+Every trigger submission is recorded independently in the mounted Application Logs directory:
 
 ```
-/app/data/Unify Webhook Alarm/Logs/YYYY/YYYY-MMM-DD, Unify Webhook Alarm History Log For Today.log
+/application_logs/Unify Webhook Alarms/Logs/YYYY/Month/YYYY-MMM-DD, Unify Webhook Alarm History Log For Weekday.log
 ```
+
+On the NAS, this is:
+
+```
+/volume1/docker/Application Logs/Unify Webhook Alarms/Logs/YYYY/Month/
+```
+
+New entries are written only to this location. The plugin continues to read the previous `/app/data/Unify Webhook Alarm/Logs/` location so existing history remains available; old files are not moved or deleted. Each JSON record includes the plugin version read dynamically from `manifest.json`. The read-only template attributes `plugin_version` and `plugin_release_date` expose the installed release metadata.
 
 Each entry begins with a local-time timestamp in this format:
 
@@ -68,7 +76,7 @@ Each entry begins with a local-time timestamp in this format:
 Sun, 13-Dec-2026 at 10:29.08
 ```
 
-The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The `Logs` and year folders are created automatically when needed. A new file is used each UK-local calendar day; for example, `2026-Dec-13, Unify Webhook Alarm History Log For Today.log` is stored in `/app/data/Unify Webhook Alarm/Logs/2026/`. The file is stored under FiestaBoard's persistent `/app/data` mount and survives container restarts.
+The record includes the alarm name, trigger, device, source, event date/time, message, and whether FiestaBoard accepted the trigger submission. Failed trigger submissions are recorded as failures. The year and month folders are created automatically when needed. A new weekday-named file is used each UK-local calendar day. The Application Logs directory is mounted persistently by FiestaBoard and survives container restarts.
 
 The five recent-event values are read from the daily history files on disk whenever FiestaBoard requests plugin data. They are available newest first as `{{unify_alarm_web_hook.recent_event_1}}`, `{{unify_alarm_web_hook.recent_event_2}}`, `{{unify_alarm_web_hook.recent_event_3}}`, `{{unify_alarm_web_hook.recent_event_4}}`, and `{{unify_alarm_web_hook.recent_event_5}}`; unused entries are empty. They are read-only data values, not controls in the plugin settings form.\n\n## Configuration
 
